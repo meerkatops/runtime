@@ -1,12 +1,12 @@
 ---
 id: index-extract
-title: One extractor port, from a file's bytes to structured content
-version: 0.1.0
+title: One sandboxed extractor port, from a file's bytes to structured content, preview pages and positions
+version: 0.3.0
 status: mixed
 license: Apache-2.0
-visibility: public                # public | private: marked for, not where it is published
-uses: []
-provides: [Extractor, ContentBuilder]
+visibility: public
+uses: [platform-errors, index-file-type]
+provides: [Extractor, ContentBuilder, Previewer]
 requires: []
 ---
 
@@ -14,85 +14,62 @@ requires: []
 
 ## Problem
 
-Every extractor returns its own shape: XHTML from one, JSON from another, page text from a third. When the content
-store and the engines read that shape, the extractor can never be replaced without rewriting them. Expectations
-written by hand about what an extractor returns are often wrong, so a replacement passes its own tests and still
-indexes different text.
+Extractor-specific output couples every downstream consumer to one parser. Hostile files can hang a worker, reach sensitive services, or produce unsafe previews. Guessed positions put highlights on words the search never matched.
 
 ## Use when / Do not use when
 
-- **Use when** more than one extractor may run behind the pipeline, now or later, or you will compare two.
-- **Do not use when** one extractor is fixed for good and nothing downstream will outlive it.
+Use when content needs stable structure, replaceable extraction, searchable zones, or reliable preview positions. Do not use when trusted normalized text without previews fully meets the need.
+
+## Environment
+
+Parsers, converters, OCR, and renderers run in isolated, resource-limited tasks. A trusted parent validates their output and passes safe common content to storage.
 
 ## Solution
 
-One port, one operation: a file's bytes and its declared name go in, one **structured content** comes out. Whatever
-the extractor speaks inside (Tika's XHTML, its own parser's tree) stays inside its adapter; nothing past the port
-reads it.
+The extractor accepts immutable bytes and produces ordered content independent of its native output. Content describes text zones, blocks, sentence and paragraph boundaries, metadata, pages, and available positions. Include slide and sheet content as well as body text, headers, footers, footnotes, and comments.
 
-| Part of the content | What it holds |
-|---|---|
-| File type | declared extension, detected type, and (optional) the forensic type and mismatch (`index-file-type`) |
-| Sections | body, header, footer, footnote, comment, slide, sheet, each kept apart and searchable as its own field |
-| Blocks | heading, paragraph, list item, table cell, OCR block, in reading order, each in one section |
-| Boundaries | where each sentence and each paragraph starts and ends in the text, so `/s` and `/p` can be checked |
-| Metadata | title, author, created, modified, content type, page count |
-| OCR | whether OCR ran (`index-extract-ocr`), and on which pages |
+Normalize text consistently while retaining mappings to the displayed source. A preview describes page geometry, rotation, text, and positions. Search, in-document search, copied passages, and highlights share the same safe text layer. Where a location or mapping is unavailable, say so instead of inventing coordinates.
 
-Text is normalized to Unicode NFC before it leaves the port. The **ContentBuilder** turns an adapter's raw output
-into this shape; each adapter ships its own builder behind the port.
-
-**The conformance kit** below is the port's, not an adapter's. Every implementation passes the same cases on the
-same fixture set, with the same expected content: the Tika adapter (`index-extract-tika`) today, any other extractor
-later. The kit's cases and expected content never change for an adapter.
-
-**Proven:** the shape and cases 1–6 ran on stock Tika. The kit as one shared set is designed.
+Every adapter passes one versioned, redistributable fixture kit with independently checked expected content, position examples, safety cases, and meaningful nonempty inputs.
 
 ## Ports
 
-| Port | Operation | In → Out | Errors |
-|---|---|---|---|
-| Extractor (provided) | `extract(bytes, declaredName, limits)` | → structured content | `too_large`, `timeout`, `extraction_failed`, `unsupported_type`, `upstream_unavailable` |
-| ContentBuilder (provided, per adapter) | `build(raw)` | the adapter's own output → structured content | `extraction_failed` (empty body) |
+- Extractor produces validated common content from immutable bytes.
+- ContentBuilder translates one parser's native output into common content.
+- Previewer supplies authorized safe pages, text, and available positions.
 
 ## Rules
 
-1. **Nothing past the port reads an extractor's own format.** The content store, the feed and every engine take
-   only the structured content.
-2. **Every section is content.** Counting only the body refused every presentation and spreadsheet.
-3. **Empty body means no text in any section's blocks;** a page title is not body. A title-only HTML file once
-   passed the empty check.
-4. **Normalize to NFC inside the port,** so two extractors give equal text for equal files.
-5. **Every call has limits and a timeout;** a hang is `timeout`, never a stuck worker.
-6. **Errors carry a code from the list,** never a library message.
-7. **The fixture set and its expected content are versioned with the kit.** Expected content comes from a run,
-   checked by a person, never written by hand: a hand-written "one block per line" was wrong.
+1. Keep native parser output inside its adapter, because exposing it couples storage, search, and previews to a particular implementation.
+2. Preserve zones and ordered blocks, because text in a footnote, slide, or sheet is still searchable content. A document is empty only when every supported zone lacks usable text.
+3. Use canonical Unicode composition and count text offsets consistently as scalar values, because equivalent text and supplementary characters otherwise shift matches. See normalization documentation.
+4. Enforce memory, output, expansion, and time limits on every child, because application deadlines alone do not stop resource consumption. Validate returned structure before trusting it.
+5. Deny outbound network, internal services, cloud metadata, credentials, and identity mounts for every extraction task, because ingress restrictions do not prevent parser exfiltration. Enforce and test egress separately; see network isolation documentation.
+6. Cancel the actual parsing, conversion, rendering, and OCR processes owned by the job, because closing a worker's request can leave remote computation running. Cancellation must not terminate unrelated tenants' work.
+7. Treat page geometry as an explicitly mapped coordinate space, including crop and rotation, because different viewers otherwise place identical highlights differently. Unavailable positions remain unavailable.
+8. Verify secret safety across text and rendered pixels, because removing a secret from extracted text cannot remove it from original page bytes. Quarantine unredacted material or use verified redacted rendering; block unsafe previews and exports.
+9. Resolve current item access and the requested action on every content delivery, because a search filter cannot authorize a byte read. Keep original export distinct from preview access and make already-issued links obey lockdown.
+10. Scope render caches to tenant, rendered content, processing version, and page; include caches in removal and purge, because shared or retained renders can leak obsolete content. Report preview unavailable when required originals are absent.
+11. Reuse output only when both bytes and derivative versions match, because parser, OCR, normalizer, and renderer changes can alter identical input. Exhausted transient work stays held for an explicit recovery decision; permanent invalid input fails without repeated retries.
 
 ## Conformance
 
-The kit every Extractor implementation must pass:
-
-1. **Given** the reference fixture set, **then** each file's content equals its expected content (sections, blocks,
-   boundaries, metadata).
-2. **Given** a docx with a footnote, **then** the footnote's text is in the footnote section, not the body.
-3. **Given** a pptx with one slide of text, **then** it is extracted, not refused as empty.
-4. **Given** a text PDF page with several lines, **then** those lines form one paragraph.
-5. **Given** `é` composed in one file and decomposed in another, **then** the two contents hold equal text.
-6. (with `index-file-type`) **Given** a PDF named `report.jpg`, **then** the content's detected type is `pdf`.
-7. (with `index-extract-ocr`) **Given** a scanned PDF, **then** OCR is recorded true and each page is one OCR block.
-8. **Given** a file over the size limit, a file that hangs the parser, and random bytes, **then** `too_large`,
-   `timeout` and `unsupported_type`, and nothing else in the run is stopped.
+1. Given the shared fixture kit, every adapter returns the checked content and preserves footnote, slide, and sheet distinctions.
+2. Given equivalent Unicode text, emoji, rotation, and cropping, highlights and copied paragraphs map correctly or explicitly report unavailable positions.
+3. Given hostile output, excessive expansion, a hanging child, or a stop, validation or limits end the job without disturbing another tenant.
+4. Given an attempted external, internal, or metadata connection, the isolated task cannot connect.
+5. Given a secret visible only in rendered pixels, no preview or export exposes it.
+6. Given a revoked grant, lockdown, or erased item, content delivery and cached pages obey the current restriction.
 
 ## Swap points
 
-- The extractor behind the port, its builder, its limits' values.
-- Must not change: the content's shape, NFC, the error codes, the kit and its expected content.
+Replace parsers, renderers, converters, OCR engines, and limits while retaining common content meaning, exact-or-unavailable positions, isolation, and the shared conformance kit.
 
 ## Sources
 
-- Unicode normalization forms (NFC): https://unicode.org/reports/tr15/
+- [Unicode normalization](https://unicode.org/reports/tr15/).
+- [Independent ingress and egress isolation](https://kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation).
 
 ## Known gaps
 
-- The kit's fixture set is not yet published with the pack; until it is, case 1 cannot be run by others.
-- Cases 7–8 come from the OCR and intake patterns; they have not run together as one kit.
+Position availability and preview fidelity vary by format. This pattern supplies no redistributable fixture corpus or redacted renderer. A sandbox reduces exposure without proving parser correctness.

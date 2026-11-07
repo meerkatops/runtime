@@ -1,89 +1,75 @@
 ---
 id: index-extract-tika
-title: The Tika adapter behind the extractor port, as a server sidecar
-version: 0.1.0
-status: proven
+title: An isolated parsing adapter behind the extractor port
+version: 0.4.0
+status: mixed
 license: Apache-2.0
-visibility: public                # public | private: marked for, not where it is published
-uses: [index-extract, index-extract-ocr, index-file-type]
-provides: [Extractor]           # an adapter of the port in index-extract
+visibility: public
+uses: [index-extract, index-extract-ocr, index-file-type, big-red-button]
+provides: [Extractor]
 requires: [TikaServer]
 ---
 
-# Extract with Tika
+# Isolated parsing adapter
 
 ## Problem
 
-Parsers crash, hang and run out of memory on real files, and a hostile file is written to make them. In-process
-parsing takes the worker, and its credentials, down with it. Hand-written expectations of what a parser returns are
-often wrong.
+A general-purpose parser handles hostile, complex formats. Running it beside worker credentials turns a parsing defect into a service compromise. Retrying indiscriminately conceals permanent failures, while stopping a client request can leave a remote parser consuming resources.
 
 ## Use when / Do not use when
 
-- **Use when** you need text and metadata from many formats (PDF, Office old and new, HTML, text).
-- **Do not use when** every file is already plain text or structured JSON.
+Use when many file formats need text and metadata through one extraction boundary. Do not use when trusted normalized content makes general-purpose parsing unnecessary.
+
+## Environment
+
+A pinned parser service runs separately from the trusted worker. Each job has supervised parsing processes, bounded resources, and a rendering adapter for page geometry and positions.
 
 ## Solution
 
-Tika runs as its own server process, a sidecar the worker calls over HTTP. The worker never parses. This adapter
-implements the `index-extract` port and passes its kit; Tika's XHTML never leaves the adapter.
+Implement the common extractor contract and inherit its entire conformance kit. Translate the service's structured markup into ordered blocks, zones, and boundaries inside the adapter. Preserve metadata without exposing native parser output downstream.
 
-- **Text** comes back as XHTML (`/tika` with `Accept: text/html`), so structure survives: paragraphs, headings,
-  lists, tables, headers, footers, footnotes. The adapter's ContentBuilder turns it into the port's sections,
-  blocks and boundaries.
-- **Metadata** comes from `/meta`: title, author, created and modified, content type, page count.
-- **Limits** on each request: a per-file timeout, a write limit on extracted characters, a cap on embedded resources.
-- **Failures:** Tika's server forks a child for parsing; on a crash, timeout or out-of-memory the child restarts and
-  answers 503 meanwhile. The worker retries with backoff, then records the file failed with its reason.
-- **Isolation:** the Tika container holds no credentials and has no cloud identity, and only the workers can reach it.
+Pages and positions come from the admitted renderer, with mappings between extracted text and the displayed text layer. An unmappable passage remains searchable but has no fabricated page highlight.
 
-**Proven** on stock Tika: 10 PDFs, 67.2 MB, all extracted, 21.1–23.3 s across 4 runs on one
-laptop, with Tika 3.2.3 pinned by digest.
+Give each request isolated, cancellable execution ownership. Forked parser recovery improves availability, but it does not establish tenant isolation, network containment, or cancellation. The supervisor enforces these guarantees around the parsing service.
 
 ## Ports
 
-| Port | Operation | In → Out | Errors |
-|---|---|---|---|
-| Extractor (provided) | `extract(bytes, declaredName, limits)` | → the port's structured content | `too_large`, `timeout`, `extraction_failed`, `upstream_unavailable` |
-| TikaServer (required) | `/tika`, `/meta`, `/detect/stream` | | 503 while the child restarts |
+- Extractor supplies the common validated content and inherited safety behavior.
+- Parser service supplies bounded parsing and metadata to the adapter.
 
 ## Rules
 
-1. **Tika never shares a process with credentials.** It runs in its own container, unreachable from outside
-   (bound to localhost locally, an internal service in a cluster).
-2. **Pin the image by digest;** the digest is the detector and extractor version on every record.
-3. **Stream bytes in;** never hold more than one file whole unless a pass needs it again (a PDF goes up to three
-   times: text, page count, OCR).
-4. **Every request has a timeout and limits.** A hang is a failure with a reason, not a stuck worker.
-5. **Retry 503 with backoff, then fail the file with its reason.** One bad file never stops the run.
-6. **Do not invent Tika's output shape.** A PDF page's lines come back as one paragraph; a hand-written expectation
-   of one block per line was wrong.
-7. **Errors carry a code from the port's list, never a library message.**
-8. **Tika 3.2.2 or later, and no network out of its container.** Tika 1.13–3.2.1 let a crafted XFA form inside a PDF
-   read files or call internal hosts through XML external entities (CVE-2025-54988).
+1. Pin the parser image and adapter processing versions, because dependency changes can alter extraction and require re-derivation even when bytes match. Track OCR and renderer changes independently rather than treating one image digest as every derivative version.
+2. Stream immutable input under measured size limits, because loading an entire untrusted file into worker memory defeats process isolation.
+3. Parse only admitted output structure and reject malformed results, because parser-produced markup is still untrusted. Do not assume a layout line is a paragraph; checked fixtures establish structural meaning. See service documentation.
+4. Bound characters, embedded resources, memory, and time, because restarting does not bound request work. Tika 2.x applies its recursive-output write limit across the document and embedded files; inspect truncation evidence rather than treating bounded output as complete. See service documentation.
+5. Remove credentials and cloud identity, and deny outbound network, internal services, and metadata access, because restricting inbound callers does not stop exfiltration. Test actual egress enforcement separately; see network isolation documentation.
+6. Supervise the job's real parser process locally or remotely and terminate its descendants on stop or deadline, because disconnecting the worker leaves server work alive. Avoid a shared-process kill that disrupts other tenants.
+7. Keep forked parsing enabled and retry transient recovery within a bound, because Tika 2.x and later restart the child after crashes, timeouts, or exhausted memory. New calls can see temporary unavailability; every concurrent parse sharing that child can lose its socket. Hold unresolved work and reject permanent bad input. See service recovery.
+8. Run the current Tika release and keep it patched, because older releases let crafted PDF forms read files or contact internal hosts. See Apache security advisories.
+9. Map positions through the renderer and retain unavailable mappings explicitly, because parsing alone does not establish visual coordinates. Quarantine secret-bearing originals before preview, because sanitized extracted text does not sanitize rendered pixels.
+10. Run every common extractor case as well as adapter-specific cases, because a successful text parse proves neither isolation nor preview safety. Record evidence per capability without promoting the whole adapter to proven.
 
 ## Conformance
 
-1. **Given** the `index-extract` kit, **then** every case passes.
-2. **Given** the 10-PDF reference set, **then** 10 are extracted, each with a page count equal to the file's.
-3. **Given** Tika is down, **then** the file fails `upstream_unavailable` and nothing is marked done.
-4. **Given** a file that crashes or times out the parser, **then** it is retried, then recorded failed with its
-   reason, and the other files finish.
-5. **Given** the Tika container, **then** it has no credentials and no cloud identity.
+1. Given the common extractor kit, every inherited case passes, including safety, cancellation, positions, and secret-bearing previews.
+2. Given malformed markup, an excessive embedded resource, or a parser crash, the job reports an explicit outcome and other jobs continue.
+3. Given exhausted transient retries, work is held; given permanent invalid input, it fails without repeated retries.
+4. Given simultaneous tenants and one stopped request, only that request's real parser work ends.
+5. Given attempted external, internal, or metadata access, no parser child can connect or obtain credentials.
+6. Given a parser, OCR, or renderer upgrade with unchanged bytes, affected output is regenerated and unmapped positions remain explicit.
 
 ## Swap points
 
-- The Tika version and image; a different extraction server with the same port.
-- Must not change: the sidecar boundary, the isolation, limits on every request, failure with a reason.
+Replace the parser release, supervisor, converter, renderer, or service transport while preserving the extractor contract, request ownership, isolation, and bounded recovery.
 
 ## Sources
 
-- Tika (formats, current release): https://tika.apache.org/
-- CVE-2025-54988, XXE through XFA in Tika's PDF parser, fixed in 3.2.2: https://nvd.nist.gov/vuln/detail/CVE-2025-54988
-- Tika server (endpoints, HTML output, `/meta`, forked child, 503 on restart, write and embedded limits): https://cwiki.apache.org/confluence/display/TIKA/TikaServer
+- [Parser project](https://tika.apache.org/).
+- [Service output, limits, and child recovery](https://cwiki.apache.org/confluence/display/TIKA/TikaServer).
+- [Parser security advisories](https://tika.apache.org/security.html).
+- [Network isolation](https://kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation).
 
 ## Known gaps
 
-- Proven on Tika 3.2.3; the 4.x line is not run.
-- Measured only on 10 PDFs; Office, HTML and very large (800–1,000 page) files are not timed.
-- No hostile-file corpus has been run yet.
+General text extraction has narrower evidence than the full isolation and position contract. Renderer mappings and hostile-file coverage depend on the selected implementation and fixture corpus.

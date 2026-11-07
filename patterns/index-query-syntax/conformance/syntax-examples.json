@@ -1,0 +1,554 @@
+{
+  "license": "Apache-2.0",
+  "pattern": "index-query-syntax",
+  "what": "Burrow parse conformance: each query with the tree it must parse to; each malformed query with the position it must fail at; queries this version does not support.",
+  "examples": [
+    {
+      "query": "contract",
+      "tree": {
+        "op": "term",
+        "text": "contract"
+      }
+    },
+    {
+      "query": "\"material adverse change\"",
+      "tree": {
+        "op": "phrase",
+        "terms": [
+          "material",
+          "adverse",
+          "change"
+        ]
+      }
+    },
+    {
+      "query": "indemn*",
+      "tree": {
+        "op": "wildcard",
+        "pattern": "indemn*"
+      }
+    },
+    {
+      "query": "organi?ation",
+      "tree": {
+        "op": "wildcard",
+        "pattern": "organi?ation"
+      }
+    },
+    {
+      "query": "run!",
+      "tree": {
+        "op": "term",
+        "text": "run",
+        "root": true
+      }
+    },
+    {
+      "query": "mouse!",
+      "tree": {
+        "op": "term",
+        "text": "mouse",
+        "root": true
+      }
+    },
+    {
+      "query": "83(b)",
+      "tree": {
+        "op": "term",
+        "text": "83(b)"
+      }
+    },
+    {
+      "query": "E&P",
+      "tree": {
+        "op": "term",
+        "text": "E&P"
+      }
+    },
+    {
+      "query": "merger acquisition",
+      "tree": {
+        "op": "or",
+        "children": [
+          {
+            "op": "term",
+            "text": "merger"
+          },
+          {
+            "op": "term",
+            "text": "acquisition"
+          }
+        ]
+      }
+    },
+    {
+      "query": "merger AND termination",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "term",
+            "text": "merger"
+          },
+          {
+            "op": "term",
+            "text": "termination"
+          }
+        ]
+      }
+    },
+    {
+      "query": "merger & termination",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "term",
+            "text": "merger"
+          },
+          {
+            "op": "term",
+            "text": "termination"
+          }
+        ]
+      }
+    },
+    {
+      "query": "lease OR rental",
+      "tree": {
+        "op": "or",
+        "children": [
+          {
+            "op": "term",
+            "text": "lease"
+          },
+          {
+            "op": "term",
+            "text": "rental"
+          }
+        ]
+      }
+    },
+    {
+      "query": "contract NOT draft",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "term",
+            "text": "contract"
+          },
+          {
+            "op": "not",
+            "child": {
+              "op": "term",
+              "text": "draft"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "query": "contract AND NOT draft",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "term",
+            "text": "contract"
+          },
+          {
+            "op": "not",
+            "child": {
+              "op": "term",
+              "text": "draft"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "query": "(NOT draft) OR lease",
+      "tree": {
+        "op": "or",
+        "children": [
+          {
+            "op": "not",
+            "child": {
+              "op": "term",
+              "text": "draft"
+            }
+          },
+          {
+            "op": "term",
+            "text": "lease"
+          }
+        ]
+      }
+    },
+    {
+      "query": "contract % draft",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "term",
+            "text": "contract"
+          },
+          {
+            "op": "not",
+            "child": {
+              "op": "term",
+              "text": "draft"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "query": "(lease OR rental) AND termination",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "or",
+            "children": [
+              {
+                "op": "term",
+                "text": "lease"
+              },
+              {
+                "op": "term",
+                "text": "rental"
+              }
+            ]
+          },
+          {
+            "op": "term",
+            "text": "termination"
+          }
+        ]
+      }
+    },
+    {
+      "query": "notice w/5 termination",
+      "tree": {
+        "op": "near",
+        "unit": "WORDS",
+        "distance_words": 5,
+        "children": [
+          {
+            "op": "term",
+            "text": "notice"
+          },
+          {
+            "op": "term",
+            "text": "termination"
+          }
+        ]
+      }
+    },
+    {
+      "query": "notice /5 termination",
+      "tree": {
+        "op": "near",
+        "unit": "WORDS",
+        "distance_words": 5,
+        "children": [
+          {
+            "op": "term",
+            "text": "notice"
+          },
+          {
+            "op": "term",
+            "text": "termination"
+          }
+        ]
+      }
+    },
+    {
+      "query": "notice NEAR/5 termination",
+      "tree": {
+        "op": "near",
+        "unit": "WORDS",
+        "distance_words": 5,
+        "children": [
+          {
+            "op": "term",
+            "text": "notice"
+          },
+          {
+            "op": "term",
+            "text": "termination"
+          }
+        ]
+      }
+    },
+    {
+      "query": "fire NEAR suppression",
+      "tree": {
+        "op": "near",
+        "unit": "WORDS",
+        "distance_words": 8,
+        "children": [
+          {
+            "op": "term",
+            "text": "fire"
+          },
+          {
+            "op": "term",
+            "text": "suppression"
+          }
+        ]
+      }
+    },
+    {
+      "query": "force PRE/3 majeure",
+      "tree": {
+        "op": "near",
+        "unit": "WORDS",
+        "distance_words": 3,
+        "ordered": true,
+        "children": [
+          {
+            "op": "term",
+            "text": "force"
+          },
+          {
+            "op": "term",
+            "text": "majeure"
+          }
+        ]
+      }
+    },
+    {
+      "query": "force W/3 majeure",
+      "tree": {
+        "op": "near",
+        "unit": "WORDS",
+        "distance_words": 3,
+        "ordered": true,
+        "children": [
+          {
+            "op": "term",
+            "text": "force"
+          },
+          {
+            "op": "term",
+            "text": "majeure"
+          }
+        ]
+      }
+    },
+    {
+      "query": "indemnify /s negligence",
+      "tree": {
+        "op": "near",
+        "unit": "SENTENCE",
+        "children": [
+          {
+            "op": "term",
+            "text": "indemnify"
+          },
+          {
+            "op": "term",
+            "text": "negligence"
+          }
+        ]
+      }
+    },
+    {
+      "query": "indemnify w/s negligence",
+      "tree": {
+        "op": "near",
+        "unit": "SENTENCE",
+        "children": [
+          {
+            "op": "term",
+            "text": "indemnify"
+          },
+          {
+            "op": "term",
+            "text": "negligence"
+          }
+        ]
+      }
+    },
+    {
+      "query": "warranty /p disclaimer",
+      "tree": {
+        "op": "near",
+        "unit": "PARAGRAPH",
+        "children": [
+          {
+            "op": "term",
+            "text": "warranty"
+          },
+          {
+            "op": "term",
+            "text": "disclaimer"
+          }
+        ]
+      }
+    },
+    {
+      "query": "warranty w/p disclaimer",
+      "tree": {
+        "op": "near",
+        "unit": "PARAGRAPH",
+        "children": [
+          {
+            "op": "term",
+            "text": "warranty"
+          },
+          {
+            "op": "term",
+            "text": "disclaimer"
+          }
+        ]
+      }
+    },
+    {
+      "query": "footnote:\"safe harbor\"",
+      "tree": {
+        "op": "phrase",
+        "terms": [
+          "safe",
+          "harbor"
+        ],
+        "zone": "footnote"
+      }
+    },
+    {
+      "query": "header:indemn*",
+      "tree": {
+        "op": "wildcard",
+        "pattern": "indemn*",
+        "zone": "header"
+      }
+    },
+    {
+      "query": "name:contract.pdf",
+      "tree": {
+        "op": "name",
+        "text": "contract.pdf"
+      }
+    },
+    {
+      "query": "REGEX(\"[0-9]{3}-[0-9]{4}\")",
+      "tree": {
+        "op": "regex",
+        "pattern": "[0-9]{3}-[0-9]{4}"
+      }
+    },
+    {
+      "query": "TOPIC(\"water supply\") AND hydrant",
+      "tree": {
+        "op": "and",
+        "children": [
+          {
+            "op": "topic",
+            "text": "water supply"
+          },
+          {
+            "op": "term",
+            "text": "hydrant"
+          }
+        ]
+      }
+    }
+  ],
+  "malformed": [
+    {
+      "query": "\"safe harbor",
+      "position": 0,
+      "reason": "unbalanced quote"
+    },
+    {
+      "query": "(lease OR rental",
+      "position": 0,
+      "reason": "unbalanced open paren"
+    },
+    {
+      "query": "lease OR rental)",
+      "position": 15,
+      "reason": "unbalanced close paren"
+    },
+    {
+      "query": "lease OR",
+      "position": 6,
+      "reason": "dangling operator"
+    },
+    {
+      "query": "AND merger",
+      "position": 0,
+      "reason": "dangling operator"
+    },
+    {
+      "query": "notice /0 termination",
+      "position": 7,
+      "reason": "/0 is not a distance"
+    },
+    {
+      "query": "force PRE/ majeure",
+      "position": 6,
+      "reason": "PRE/ needs a number"
+    },
+    {
+      "query": "margin:term",
+      "position": 0,
+      "reason": "unknown zone"
+    },
+    {
+      "query": "REGEX(\"[0-9\")",
+      "position": 7,
+      "reason": "unbalanced bracket in pattern"
+    }
+  ],
+  "outOfScope": [
+    {
+      "query": "recieve~",
+      "reason": "fuzzy is not a node kind in this version"
+    },
+    {
+      "query": "§ 1031",
+      "reason": "a symbol separated by a space; the reference does not say whether it is one term"
+    },
+    {
+      "query": "breach /s BUT NOT /s cured",
+      "reason": "BUT NOT is not a node kind in this version"
+    },
+    {
+      "query": "comments:term",
+      "reason": "the section is named comment, not comments"
+    },
+    {
+      "query": "from:counsel",
+      "reason": "metadata fields are filters, not tree nodes"
+    },
+    {
+      "query": "subject:(renewal OR extension)",
+      "reason": "metadata field"
+    },
+    {
+      "query": "modified:[2025-01-01 TO 2025-06-30]",
+      "reason": "range filter"
+    },
+    {
+      "query": "size:>10mb",
+      "reason": "range filter"
+    },
+    {
+      "query": "from: IN(counsel, partner)",
+      "reason": "metadata field list"
+    },
+    {
+      "query": "type:email has:attachments",
+      "reason": "kind and flag filters"
+    },
+    {
+      "query": "*",
+      "reason": "every item in scope is the absence of a tree"
+    }
+  ]
+}

@@ -145,5 +145,5 @@ the changed lines only, before a change lands; it is too slow for every save.
 
 ## Known gaps
 
-- The Windows column is not yet run on a fresh machine.
+- The Windows column has not been run on a fresh machine.
 - Miri, fuzzing and benchmarks are left out of a first setup.
