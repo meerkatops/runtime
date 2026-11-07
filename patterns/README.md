@@ -52,6 +52,21 @@ monolithic document.
 **Status words:** **Proven** means it ran live against a real tenant. **Designed** means it is written from the
 provider's own documentation but has not been run yet. A pattern states its status per part and never rounds up.
 
+## How the parts connect
+
+1. **In:** a connector (`connector` with an adapter) or the upload page (`index-upload`) hands each item to intake through `ItemSink`, which `index-intake` provides.
+2. **Intake** checks what changed, stores the bytes and the record (`platform-data-model`, inside `platform-tenancy`), and queues work on `WorkQueue` (`index-run-control`).
+3. **Extraction** (`index-file-type`, `index-extract` with `index-extract-tika` and `index-extract-ocr`) turns bytes into content and preview pages.
+4. **Content** (`index-content`) keeps the current content and publishes changes on its feed.
+5. **Search** (`index-search` with an engine adapter, and `index-vectors` for what a person sends) follows the feed. The engine shows only what the record has published.
+6. **Access** (`index-access`, with `AccessResolver` and `GrantStore` from `platform-tenancy`) trims every query and checks every item read.
+7. **Out:** `index-service` puts the index's operations in the catalog (`platform-api`), and errors and audit follow `platform-errors`. `search-ui` and `query-builder` sit on top, and the search syntax is `index-query-syntax`.
+8. **Stop:** `big-red-button` gates all of it; `index-run-control` finishes interrupted work from its `PendingWorkList`.
+
+## What the builder supplies
+
+A database (Postgres), blob storage, a key store, an identity provider, workload identity for cloud sign-in, a Tika server, a file-type detector, a secret scanner, an embedding model, a model for the query builder, a search engine endpoint with its credential, a cluster, a clock, a wake signal (publish and subscribe), and a word-form list for stemming.
+
 ## The lens
 
 A pattern is a way to build, not a specification. It gives:

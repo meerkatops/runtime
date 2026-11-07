@@ -6,7 +6,7 @@ status: designed
 license: Apache-2.0
 visibility: public
 uses: [platform-data-model, platform-errors]
-provides: [TenantContext, CrossTenantOps, TenantLimits, UsageMeter]
+provides: [TenantContext, CrossTenantOps, TenantLimits, UsageMeter, AccessResolver, GrantStore]
 requires: [Database, BlobStore, IdentityProvider]
 environment:
   language: []

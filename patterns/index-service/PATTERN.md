@@ -6,8 +6,8 @@ status: designed
 license: Apache-2.0
 visibility: public
 uses: [platform-api, platform-errors, index-search, index-access, index-query-syntax, index-content, index-intake, index-vectors, big-red-button]
-provides: [IndexOperations, ServiceLayer, ItemSink]
-requires: [SearchIndex, ScopedQueryBuilder, ItemResolver, ContentStore, Intake, BlobStore, WorkQueue, OfficeConverter, StopControl]
+provides: [IndexOperations, ServiceLayer]
+requires: [SearchIndex, ScopedQueryBuilder, ItemResolver, ContentStore, Intake, BlobStore, WorkQueue, Previewer, StopControl]
 environment:
   language: []
   runs: server
@@ -47,7 +47,7 @@ Search mode differs from translation mode. Progress tracks queryable publication
 - ContentStore supplies authoritative content and lifecycle.
 - BlobStore supplies verified retained bytes.
 - WorkQueue delivers durable work.
-- OfficeConverter renders supported documents on demand.
+- Previewer renders supported documents on demand.
 - StopControl manages presses, lift requests, and approvals.
 
 ## Rules

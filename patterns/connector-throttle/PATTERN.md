@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public                # public | private: marked for, not where it is published
 uses: [platform-errors]
 provides: [Throttle]
-requires: [JobLease]
+requires: [WorkQueue]
 ---
 
 # Throttle
@@ -35,7 +35,7 @@ Keep ownership and cancellation active during every wait. A durable retry record
 ## Ports
 
 - **Throttle:** Applies shared budgets and bounded retries to calls and batch parts.
-- **JobLease:** Renews current ownership while a worker waits or transfers work.
+- **WorkQueue:** Renews current ownership while a worker waits or transfers work.
 
 ## Rules
 

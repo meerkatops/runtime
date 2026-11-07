@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public                # public | private: marked for, not where it is published
 uses: [platform-api, platform-errors, platform-tenancy, index-intake, index-access, big-red-button]
 provides: [Upload, UploadPage]
-requires: [StagingStore, Database]
+requires: [BlobStore, Database, ItemSink]
 ---
 
 # Resumable upload
@@ -36,7 +36,7 @@ Mediated streaming measures arriving bytes. Direct staging checks admission afte
 
 - **Upload:** Starts sessions, verifies completion, reports progress, and closes batches.
 - **UploadPage:** Guides selection, transfer, cancellation, retry, and resume.
-- **StagingStore:** Holds isolated upload bytes and exposes immutable versions for verification.
+- **BlobStore:** Holds isolated upload bytes and exposes immutable versions for verification.
 - **Database:** Keeps sessions, replay protection, intake acceptance, and durable delivery intent.
 
 ## Rules

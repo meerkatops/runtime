@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public
 uses: [index-extract, index-extract-tika]
 provides: [OcrPass]
-requires: [TikaServer, PageRenderer]
+requires: [TikaServer, Previewer]
 ---
 
 # Selective page recognition
@@ -35,7 +35,7 @@ Version recognition behavior separately from its host parser: engine, language d
 ## Ports
 
 - OcrPass selects weak pages and produces recognized text with available positions.
-- PageRenderer draws bounded page images inside the extraction sandbox.
+- Previewer draws bounded page images inside the extraction sandbox.
 - Parser service supplies digital extraction and isolated recognition execution.
 
 ## Rules

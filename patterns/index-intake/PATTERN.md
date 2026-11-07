@@ -6,8 +6,8 @@ status: designed
 license: Apache-2.0
 visibility: public
 uses: [platform-data-model, platform-errors, index-file-type, index-content, index-extract, big-red-button, connector-delta-sync]
-provides: [Intake]
-requires: [ItemSource, BlobStore, Database, WorkQueue, SecretScanner]
+provides: [Intake, ItemSink]
+requires: [BlobStore, Database, WorkQueue, SecretScanner]
 ---
 
 # Intake
@@ -35,7 +35,7 @@ Messages and containers become parents with stably identified children. Preserve
 ## Ports
 
 - Intake accepts observations, evaluates safety, and controls quarantine release.
-- ItemSource supplies scoped observations, immutable content, and scan completeness.
+- ItemSink supplies scoped observations, immutable content, and scan completeness.
 - BlobStore retains tenant-scoped staging and verified originals.
 - Database commits acceptance and its durable work handoff atomically.
 - WorkQueue delivers committed jobs with renewable ownership.

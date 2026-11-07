@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public
 uses: [platform-errors]
 provides: [StopControl, StopGate]
-requires: [StopStore, WakeSignal, PendingWorkList, CrossTenantOps]
+requires: [Database, WakeSignal, PendingWorkList, CrossTenantOps]
 ---
 
 # Big red button
@@ -36,7 +36,7 @@ Pressing is immediate. A protected lift creates a pending request that another a
 
 - StopControl records presses, lift requests, independent approvals, and effective state.
 - StopGate checks covering stops and the current stop generation.
-- StopStore commits stop decisions and their audit evidence atomically.
+- Database commits stop decisions and their audit evidence atomically.
 - WakeSignal alerts processes after durable state changes.
 - PendingWorkList retains interrupted obligations through recovery.
 - CrossTenantOps supplies narrowly authorized deployment-wide stop access.

@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public
 uses: [platform-data-model, platform-tenancy, platform-api, platform-errors, index-intake, index-upload, index-file-type, index-extract, index-extract-tika, index-extract-ocr, index-content, index-access, index-search, index-search-opensearch, index-search-azure-ai, index-query-syntax, index-vectors, index-service, index-run-control, big-red-button, search-ui, query-builder, index-deploy-kubernetes]
 provides: [Indexer, Searcher]
-requires: [ItemSource, BlobStore, Database, WorkQueue]
+requires: [BlobStore, Database, WorkQueue]
 ---
 
 # Index
@@ -36,7 +36,7 @@ Keep recovery material outside the engine. Disaster recovery restores records, o
 
 - Indexer accepts sources and reports durable processing outcomes.
 - Searcher answers authorized queries with scoped hits and honest counts.
-- ItemSource supplies observations and content without changing the source.
+- ItemSink supplies observations and content without changing the source.
 - BlobStore retains tenant-scoped bytes and recovery material.
 - Database owns identity, lifecycle, publication, and work state.
 - WorkQueue reliably delivers committed work and supports leased execution.

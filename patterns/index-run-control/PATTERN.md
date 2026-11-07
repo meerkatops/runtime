@@ -6,7 +6,7 @@ status: designed
 license: Apache-2.0
 visibility: public
 uses: [big-red-button, index-access, index-content, platform-errors]
-provides: [RunControl, WorkQueue]
+provides: [RunControl, WorkQueue, PendingWorkList]
 requires: [Database, BlobStore, StopGate, CrossTenantOps]
 ---
 

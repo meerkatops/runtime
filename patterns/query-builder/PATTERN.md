@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public
 uses: [index-query-syntax, index-search, index-access, platform-errors]
 provides: [QueryBuilder]
-requires: [BuilderModel, BurrowParser, BurrowGrammar, Adapter, KeyStore]
+requires: [BuilderModel, BurrowParser, BurrowGrammar, SearchEngine, KeyStore]
 ---
 
 # Query builder
@@ -38,7 +38,7 @@ Preview translates without searching. Run executes the accepted query. A combine
 - BuilderModel proposes Burrow using the supplied supported grammar.
 - BurrowParser validates both generated and edited queries.
 - BurrowGrammar describes the active engine's supported language.
-- Adapter produces a safe explanation of the unscoped engine translation.
+- SearchEngine produces a safe explanation of the unscoped engine translation.
 - KeyStore protects tenant-specific input fingerprints.
 
 ## Rules

@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public                # public | private: marked for, not where it is published
 uses: [connector-auth-entra-fic, connector-auth-google-keyless, connector-delta-sync, connector-throttle, connector-m365-graph, connector-google-workspace, platform-errors, platform-tenancy]
 provides: [Connection, SyncJob, DestinationResolver]
-requires: [ItemSink, StateStore, KeyStore, FailureLog]
+requires: [ItemSink, Database, KeyStore, Database]
 ---
 
 # Connector
@@ -38,9 +38,9 @@ Resolve the destination before intake. The handoff carries that destination, pro
 - **SyncJob:** Runs a resumable resource sync.
 - **DestinationResolver:** Selects an authorized destination for a source resource.
 - **ItemSink:** Bridges resolved source items to durable intake.
-- **StateStore:** Keeps isolated checkpoints and connection observations.
+- **Database:** Keeps isolated checkpoints and connection observations.
 - **KeyStore:** Protects credentials with tenant-bound encryption.
-- **FailureLog:** Records actionable failures without sensitive values.
+- **Database:** Records actionable failures without sensitive values.
 
 ## Rules
 

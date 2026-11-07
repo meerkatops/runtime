@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public                # public | private: marked for, not where it is published
 uses: [connector-throttle, platform-errors]
 provides: [Lister]
-requires: [StateStore, FailureLog]
+requires: [Database, Database]
 ---
 
 # Delta sync
@@ -35,8 +35,8 @@ Classify changes by evidence: new bytes, changed bytes, metadata only, confirmed
 ## Ports
 
 - **Lister:** Enumerates changes, acknowledges landed pages, and requests complete rescans.
-- **StateStore:** Keeps isolated progress and advances durable checkpoints.
-- **FailureLog:** Records held work, expired history, and reconciliation outcomes.
+- **Database:** Keeps isolated progress and advances durable checkpoints.
+- **Database:** Records held work, expired history, and reconciliation outcomes.
 
 ## Rules
 

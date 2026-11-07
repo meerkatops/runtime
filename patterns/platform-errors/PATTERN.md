@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public
 uses: [platform-tenancy]
 provides: [Problems, Retrier, Log, Audit]
-requires: [AuditStore, Clock]
+requires: [Database, Clock]
 environment:
   language: []
   runs: server
@@ -43,7 +43,7 @@ Retry temporary failures only within a bounded policy. People must see exhausted
 - Retrier schedules bounded attempts for repeat-safe work.
 - Log records content-free execution diagnostics.
 - Audit records durable evidence of authorized and refused actions.
-- AuditStore protects append-only evidence within tenant boundaries.
+- Database protects append-only evidence within tenant boundaries.
 - Clock supplies time for deadlines, delay, and correlation.
 
 ## Rules

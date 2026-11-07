@@ -7,7 +7,7 @@ license: Apache-2.0
 visibility: public
 uses: [index-file-type, index-content, index-vectors]
 provides: [BurrowParser, BurrowGrammar]
-requires: [EngineRegistry, WordFormList, Adapter]
+requires: [SearchEngine, WordFormList, SearchEngine]
 ---
 
 # Burrow syntax
@@ -36,9 +36,9 @@ Negation binds tightest, followed by proximity, conjunction, and disjunction. Pa
 
 - BurrowParser validates searches and produces engine-neutral meaning with restrictions.
 - BurrowGrammar describes the supported language for a selected engine.
-- EngineRegistry declares supported constructs, content zones, and work limits.
+- SearchEngine declares supported constructs, content zones, and work limits.
 - WordFormList supplies licensed tense and number expansions.
-- Adapter compiles supported meaning without weakening it.
+- SearchEngine compiles supported meaning without weakening it.
 
 ## Rules
 
