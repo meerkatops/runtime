@@ -1,8 +1,8 @@
 {
   "name": "runtime-engineering",
   "displayName": "Runtime engineering",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Rust, TypeScript, Python and React engineer and reviewer agents, the coding rulebook they are held to, and ground skills whose facts cite first-party sources",
-  "author": { "name": "Evan Jennings" },
+  "author": { "name": "Meerkat Holdings LLC" },
   "license": "Apache-2.0"
 }

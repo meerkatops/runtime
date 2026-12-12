@@ -1,13 +1,5 @@
 // Refuses a color literal anywhere but the token file, so tokens.css stays the one theme source.
 // Usage: node tools/check-tokens.mjs [app folder]   (exit 1 and one `file:line` per finding)
-//
-// Scans every .css, .ts, .tsx, .js and .jsx file under the app folder, whatever folder it is in. It
-// skips what is not the app's source: node_modules, folders whose name starts with a dot (.next,
-// .git), build output (dist, build, out, coverage), the Playwright report folders, and test files,
-// which may name a color to assert one. It refuses a hex color, a color function, and a named color written
-// as the value of a color property (`color: "red"`, `border: 1px solid red`). It allows
-// `var(--token)`, a palette key (`"text.secondary"`, `"common.white"`) and the keywords that name no
-// color (`inherit`, `currentColor`, `transparent`).
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 

@@ -1,0 +1,163 @@
+# Our secret patterns, shapes only, on top of gitleaks' defaults. A repo copies this file to ci/gitleaks.toml and runs
+#   gitleaks dir --redact --config ci/gitleaks.toml .
+#   gitleaks git --redact --config ci/gitleaks.toml --log-opts=<base>..HEAD .
+# extend.test.mjs proves each rule fires on a fake of its shape.
+title = "meerkatops"
+
+[extend]
+useDefault = true
+
+# Public, never secret: the public half of a machine key and WorkOS client ids.
+[[allowlists]]
+description = "public identifiers"
+regexTarget = "match"
+regexes = [
+  '''^"?(?:machine_key|from_machine|to_machine)"?\s*:\s*"[A-Za-z0-9_-]{43}"$''',
+  '''^"?client_[0-9A-Z]{26}"?$''',
+]
+
+[[rules]]
+id = "mo-openai-key"
+description = "OpenAI API key: sk-, sk-proj-, sk-svcacct-, sk-admin-"
+regex = '''\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{32,}'''
+keywords = ["sk-"]
+
+[[rules]]
+id = "mo-anthropic-key"
+description = "Anthropic API or admin key"
+regex = '''\bsk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{32,}'''
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "mo-google-api-key"
+description = "Google API key (Gemini, Maps, Firebase)"
+regex = '''\bAIza[0-9A-Za-z_-]{35}'''
+keywords = ["aiza"]
+
+[[rules]]
+id = "mo-google-oauth-client-secret"
+description = "Google OAuth client secret"
+regex = '''\bGOCSPX-[0-9A-Za-z_-]{28}'''
+keywords = ["gocspx-"]
+
+[[rules]]
+id = "mo-google-refresh-token"
+description = "Google OAuth refresh token"
+regex = '''(?:^|[^0-9A-Za-z])1//0[0-9A-Za-z_-]{30,}'''
+keywords = ["1//"]
+
+[[rules]]
+id = "mo-google-access-token"
+description = "Google OAuth access token"
+regex = '''\bya29\.[0-9A-Za-z_-]{20,}'''
+keywords = ["ya29."]
+
+[[rules]]
+id = "mo-gcp-service-account-key"
+description = "GCP service-account JSON: private_key or private_key_id"
+regex = '''"private_key(?:_id)?"\s*:\s*"(?:-----BEGIN|[0-9a-f]{40}")'''
+keywords = ["private_key"]
+
+[[rules]]
+id = "mo-gcloud-credential-file"
+description = "gcloud credentials: application default credentials, credentials.db, access_tokens.db, legacy_credentials"
+path = '''(?:^|/)(?:application_default_credentials\.json|credentials\.db|access_tokens\.db|legacy_credentials/.+)$'''
+
+[[rules]]
+id = "mo-terraform-state"
+description = "Terraform state, which holds every secret the plan read"
+path = '''\.tfstate(?:\.backup)?$'''
+
+[[rules]]
+id = "mo-terraform-credentials-file"
+description = "Terraform CLI credentials"
+path = '''(?:^|/)credentials\.tfrc\.json$'''
+
+[[rules]]
+id = "mo-terraform-token"
+description = "TF_TOKEN_ value"
+regex = '''\bTF_TOKEN_[A-Za-z0-9_]+\s*[=:]\s*["']?[A-Za-z0-9._-]{14,}'''
+keywords = ["tf_token_"]
+
+[[rules]]
+id = "mo-tfvars-secret"
+description = "A key, password, secret or token value in a .tfvars file"
+path = '''\.tfvars(?:\.json)?$'''
+regex = '''(?i)"?[a-z0-9_]*(?:key|password|secret|token)[a-z0-9_]*"?\s*[=:]\s*"[^"\s]{8,}"'''
+
+[[rules]]
+id = "mo-dotenv-value"
+description = "A .env file with values"
+path = '''(?:^|/)\.env(?:\.[^/]+)?$'''
+regex = '''(?m)^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=\s*\S+'''
+[[rules.allowlists]]
+paths = ['''(?:^|/)\.env\.(?:example|sample|template)$''']
+
+[[rules]]
+id = "mo-workos-key"
+description = "WorkOS API key"
+regex = '''\bsk_(?:live|test)_[A-Za-z0-9]{20,}'''
+keywords = ["sk_live_", "sk_test_"]
+
+[[rules]]
+id = "mo-twilio-api-key"
+description = "Twilio API key SID with its secret, or an account SID with its auth token"
+regex = '''\b(?:SK|AC)[0-9a-f]{32}\b[^\n]{0,80}?\b[0-9a-zA-Z]{32}\b'''
+keywords = ["sk", "ac"]
+
+[[rules]]
+id = "mo-twilio-auth-token"
+description = "Twilio auth token by name"
+regex = '''(?i)twilio[a-z0-9_]*(?:auth[_-]?token|secret)[a-z0-9_]*["']?\s*[=:]\s*["']?[0-9a-f]{32}\b'''
+keywords = ["twilio"]
+
+[[rules]]
+id = "mo-exchange-refresh-token"
+description = "Exchange refresh token"
+regex = '''"refresh_token"\s*:\s*"[A-Za-z0-9._/+=-]{20,}"'''
+keywords = ["refresh_token"]
+
+[[rules]]
+id = "mo-exchange-auth-file"
+description = "Exchange hub auth.json"
+path = '''(?:^|/)\.runtime/hub/(?:.+/)?auth\.json$'''
+
+[[rules]]
+id = "mo-exchange-machine-key"
+description = "Exchange machine key, a raw Ed25519 seed"
+path = '''(?:^|/)machine\.key$'''
+
+[[rules]]
+id = "mo-exchange-api-token-file"
+description = "Exchange api-token file"
+path = '''(?:^|/)api-token$'''
+
+[[rules]]
+id = "mo-exchange-api-token"
+description = "A 64-hex token beside api-token or authorization; a bare 64-hex is a SHA-256"
+regex = '''(?i)(?:api[_-]?token|authorization)[^\n]{0,20}?\b[0-9a-f]{64}\b'''
+keywords = ["token", "authorization"]
+
+[[rules]]
+id = "mo-jwt"
+description = "A JWT, such as a WorkOS access token"
+regex = '''\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}'''
+keywords = ["eyj"]
+
+[[rules]]
+id = "mo-bearer-header"
+description = "An Authorization: Bearer header with its token"
+regex = '''(?i)authorization:\s*bearer\s+[A-Za-z0-9._~+/=-]{20,}'''
+keywords = ["bearer"]
+
+[[rules]]
+id = "mo-session-transcript"
+description = "A Claude or Codex session transcript, where tokens leak"
+path = '''(?:^|/)(?:\.claude/projects/.+\.jsonl|\.codex/sessions/.+|rollout-[^/]*\.jsonl)$'''
+
+[[rules]]
+id = "mo-session-transcript-content"
+description = "A session transcript under any name or folder, by its record keys"
+path = '''\.jsonl$'''
+regex = '''"(?:sessionId|parentUuid|session_meta|response_item)"'''
+keywords = ["sessionid", "parentuuid", "session_meta", "response_item"]

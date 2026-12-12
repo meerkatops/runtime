@@ -6,10 +6,19 @@ Each line names the page that states it. Use a feature only where the repo's `re
 
 - Four-space indents, lines near 79 characters, modules `lowercase`, classes `CapWords`, functions and variables `lowercase_with_underscores`, constants `UPPER_CASE`; absolute imports, one per line, no wildcard imports; consistency within the project outranks the guide. https://peps.python.org/pep-0008/
 - A module is importable without side effects; it runs only under `if __name__ == "__main__":`. https://docs.python.org/3/tutorial/modules.html
+- `is` tests identity; use it for `None` and other singletons only. https://peps.python.org/pep-0008/
+- `from a import b` fails inside a circular import; `import a` and defer the access. https://docs.python.org/3/faq/programming.html
+
+## Gotchas
+
+- A default argument is created once, so a mutable default is shared across calls. https://docs.python.org/3/tutorial/controlflow.html
+- A lambda in a loop reads its variable when called, not when defined. https://docs.python.org/3/faq/programming.html
+- `0.1 + 0.1 + 0.1 == 0.3` is false; compare floats with `math.isclose`. https://docs.python.org/3/tutorial/floatingpoint.html
 
 ## Types
 
-- Annotate every function. The interpreter checks nothing, so a type checker runs in CI. https://peps.python.org/pep-0484/ and https://typing.python.org/en/latest/
+- Annotate every function. The interpreter checks nothing and no checker is first party, so a type checker runs in CI. https://peps.python.org/pep-0484/ and https://typing.python.org/en/latest/
+- pyright's `typeCheckingMode` defaults to `standard`; `strict` is set in `[tool.pyright]`. https://microsoft.github.io/pyright/configuration.md
 - Bracketed type parameters, `def first[T](items: Sequence[T]) -> T`, and the `type` statement for aliases. https://peps.python.org/pep-0695/ and https://docs.python.org/3/library/typing.html
 - `str | None` over `Optional`; builtin generics `list[str]` over `typing.List`; `collections.abc` types for arguments and concrete types for returns; `object` where anything is accepted. https://typing.python.org/en/latest/reference/best_practices.html
 - `TypeIs` for a narrowing predicate, `ReadOnly` for a `TypedDict` field that is not written, `Protocol` for structural typing. https://docs.python.org/3/library/typing.html
@@ -17,20 +26,20 @@ Each line names the page that states it. Use a feature only where the repo's `re
 
 ## Data
 
-- A record is a `@dataclass`; a mutable field uses `field(default_factory=...)`; `frozen=True` for a value, `slots=True` to save memory, `kw_only=True` for many fields. https://docs.python.org/3/library/dataclasses.html
+- A record is a `@dataclass`; a mutable default raises, so a mutable field uses `field(default_factory=...)`; `frozen=True` for a value, `slots=True` to save memory, `kw_only=True` for many fields. https://docs.python.org/3/library/dataclasses.html
 - Paths are `pathlib.Path`; `os.path` is the procedural string API. https://docs.python.org/3/library/pathlib.html
-- f-strings for formatting at run time; t-strings for a template a consumer renders. https://docs.python.org/3/reference/lexical_analysis.html
+- f-strings for formatting at run time; t-strings for a template a consumer renders. An f-string cannot be a docstring. https://docs.python.org/3/reference/lexical_analysis.html
 
 ## Errors
 
 - Derive from `Exception`, name it `...Error`, raise `from` its cause, and `from None` only to hide a cause on purpose. https://docs.python.org/3/tutorial/errors.html and https://peps.python.org/pep-0008/
-- `except` names the types it handles; a `try` body holds only the lines that can raise. https://peps.python.org/pep-0008/
+- `except` names the types it handles, since a bare `except:` also catches `SystemExit` and `KeyboardInterrupt`; a `try` body holds only the lines that can raise. https://peps.python.org/pep-0008/
 - Several failures at once form an `ExceptionGroup`, handled with `except*`; `add_note()` adds context after the catch. https://docs.python.org/3/tutorial/errors.html and https://docs.python.org/3/library/exceptions.html
 - `with` for anything acquired and released; a context manager that does more than acquire and release gets a named function. https://peps.python.org/pep-0008/
 
 ## Logging
 
-- `logger = logging.getLogger(__name__)` at module level; `print()` for a command's output; `raise` for an error; a library adds only a `NullHandler` and never configures the root. https://docs.python.org/3/howto/logging.html
+- `logger = logging.getLogger(__name__)` at module level; `print()` for a command's output; `raise` for an error; a library adds only a `NullHandler` and never configures the root; the entry point does. https://docs.python.org/3/howto/logging.html
 - Log with lazy `%` arguments, `logger.info("read %s", path)`, so the string is built only when emitted. https://docs.python.org/3/howto/logging.html
 
 ## Concurrency
@@ -47,11 +56,16 @@ Each line names the page that states it. Use a feature only where the repo's `re
 - A command is a `[project.scripts]` entry; a single-file script declares its needs in a `# /// script` block. https://packaging.python.org/en/latest/guides/writing-pyproject-toml/ and https://packaging.python.org/en/latest/specifications/inline-script-metadata/
 - A Rust extension module is a binary extension built by the backend the guide names. https://packaging.python.org/en/latest/guides/packaging-binary-extensions/
 
+## Tools
+
+- ruff formats and lints; `extend-select` in `[tool.ruff.lint]` adds rule families to the default set, where `select` replaces it. https://docs.astral.sh/ruff/settings/ and https://docs.astral.sh/ruff/linter/
+- pytest reads `[tool.pytest]` in `pyproject.toml`; it collects `test_*.py` and `*_test.py`, and exits 5 when it collects no tests. https://docs.pytest.org/en/stable/reference/customize.html, https://docs.pytest.org/en/stable/explanation/goodpractices.html and https://docs.pytest.org/en/stable/reference/exit-codes.html
+
 ## Model files from the Hugging Face Hub
 
 - `revision` takes a branch, a tag, a pull request ref or a commit hash, and the hash must be full length; with none, `main` is fetched, so the files can change between runs. https://huggingface.co/docs/huggingface_hub/guides/download and https://huggingface.co/docs/transformers/main_classes/model
 - `snapshot_download()` fetches a whole repo at one revision; `local_dir` copies the repo's file layout into that folder instead of the cache and keeps its bookkeeping in `.cache/huggingface/` there. https://huggingface.co/docs/huggingface_hub/guides/download and https://huggingface.co/docs/huggingface_hub/package_reference/file_download
-- The cache is `~/.cache/huggingface/hub` unless `HF_HUB_CACHE`, `HF_HOME` or `cache_dir` moves it; it stores each repo as `snapshots/<commit>/` of links into `blobs/`. https://huggingface.co/docs/huggingface_hub/guides/manage-cache and https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables
+- The cache is `~/.cache/huggingface/hub`, shared by every project, unless `HF_HUB_CACHE`, `HF_HOME` or `cache_dir` moves it; it stores each repo as `snapshots/<commit>/` of links into `blobs/`. https://huggingface.co/docs/huggingface_hub/guides/manage-cache and https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables
 - A cached file still costs an HTTP request to check for a newer one; `HF_HUB_OFFLINE=1` makes no HTTP calls, reads only the cache and raises when the file is absent. https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables
 - `local_files_only=True` in `from_pretrained()` loads only local files, and takes a directory path in place of a repo id. A commit hash is served from the cache with no check; a branch or tag contacts the Hub once per load. https://huggingface.co/docs/transformers/installation
 - The Hugging Face libraries collect usage telemetry by default; `HF_HUB_DISABLE_TELEMETRY=1` turns it off. https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables
@@ -83,7 +97,7 @@ Each line names the page that states it. Use a feature only where the repo's `re
 - GPU operations are asynchronous; call `torch.cuda.synchronize()` before reading a timer. https://docs.pytorch.org/docs/stable/notes/cuda.html
 - PyTorch's default float is `float32`; NumPy reads a Python `float` as `float64`. https://docs.pytorch.org/docs/stable/generated/torch.set_default_dtype.html and https://numpy.org/doc/stable/user/basics.types.html
 - `dtype="auto"`, the default, loads a model in the dtype it was saved in, which may not be the dtype it was trained in; `torch.float16` or `torch.bfloat16` saves memory. https://huggingface.co/docs/transformers/main_classes/model and https://huggingface.co/docs/transformers/pipeline_tutorial
-- NumPy integers have a fixed size and follow C casting rules: 300 cast to `int8` becomes 44 with no error. https://numpy.org/doc/stable/user/basics.types.html
+- NumPy integers have a fixed size: an array cast that overflows, `arr.astype(np.int8)`, wraps by C rules with no error (300 becomes 44); an out-of-bounds Python integer, `np.int8(300)`, raises. https://numpy.org/doc/stable/user/basics.types.html and https://numpy.org/doc/stable/release/2.0.0-notes.html
 
 ## Reproducibility
 

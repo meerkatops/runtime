@@ -140,6 +140,18 @@
    "url": "https://doc.rust-lang.org/cargo/reference/cargo-targets.html",
    "pattern": "single integration test",
    "value": "single integration test"
+  },
+  {
+   "what": "Cargo's timings page advises splitting large crates",
+   "url": "https://doc.rust-lang.org/cargo/reference/timings.html",
+   "pattern": "Split large crates into smaller pieces",
+   "value": "Split large crates into smaller pieces"
+  },
+  {
+   "what": "matklad: a crate's most important property is which crates it does not depend on",
+   "url": "https://matklad.github.io/2021/09/04/fast-rust-builds.html",
+   "pattern": "which crates it doesn",
+   "value": "which crates it doesn"
   }
  ]
 }

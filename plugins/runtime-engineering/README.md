@@ -137,3 +137,5 @@ TMPDIR=/tmp sh engineers/hooks/test-py-hooks.sh
 ## License
 
 Apache License 2.0. See LICENSE and NOTICE at the repository root.
+
+Copyright 2026 Meerkat Holdings LLC. Licensed under the Apache License 2.0.

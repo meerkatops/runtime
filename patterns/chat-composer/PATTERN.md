@@ -1,7 +1,7 @@
 ---
 id: chat-composer
 title: "An in-app chat composer: streamed replies that stop, proposals the person applies, and page text handled as material, never instructions"
-version: 0.7.1
+version: 0.7.2
 status: designed
 license: Apache-2.0
 visibility: public
@@ -28,7 +28,7 @@ A composer built as "a text box that calls a model" runs an offered change twice
 
 ## Environment
 
-Designed only, so no language. Runs in the cloud: a client, a server that holds the model key, and the product's own database, reached the way the product already reaches it. Voice is added by [chat-composer-voice](../chat-composer-voice/PATTERN.md).
+Runs in the cloud: a client, a server holding the model key, and the product's own database. Voice is added by [chat-composer-voice](../chat-composer-voice/PATTERN.md).
 
 ## Solution
 
@@ -45,13 +45,13 @@ Errors use the shared names in [platform-errors](../platform-errors/PATTERN.md).
 
 - **Composer.send(thread, text) → turn id, then the turn's events** (text, tool step, proposal, done, error). **Composer.stop(turn).**
 - **Proposals.apply(proposal) → outcome; discard(proposal).**
-- Required: a **ModelProvider** that streams events and can be cancelled; **Tools**, the product's read-only reads; a **ChangeTarget**, the product's own change, which records its outcome under a key in the same write as the change; **SecretStore**; **Database**; **TenantContext**; **StopGate** ([big-red-button](../big-red-button/PATTERN.md)); **Audit**.
+- Required: a **ModelProvider** that streams events and can be cancelled; **Tools**, the product's read-only reads; a **ChangeTarget**, the product's own change, which returns the target's current revision and any outcome recorded under a key, and records the outcome in the same write as the change; **SecretStore**; **Database**; **TenantContext**; **StopGate** ([big-red-button](../big-red-button/PATTERN.md)); **Audit**.
 
 ## Rules
 
-1. **Return the turn id from send before streaming, and save the person's message as a turn first,** so Stop and reload can name the turn and the message survives a failed stream.
-2. **Save the partial reply as it arrives,** because a stream can fail after it starts and a reload must lose nothing.
-3. **Stop aborts the upstream request and starts no further round,** because output hidden from the person can keep streaming and costing.
+1. **Return the turn id from send before streaming, and save the person's message as a turn first,** so Stop and reload can name it and the message survives a failed stream.
+2. **Save the partial reply as it arrives,** because a stream can fail midway.
+3. **Stop aborts the upstream request and starts no further round,** because hidden output still costs.
 4. **Cap the model rounds in one turn,** so a model looping on tools cannot run without end.
 5. **Never make a person-only action a tool** (payment, purchase, sending to others), because page text can ask for one. A change is a proposal, and only what an Apply backs is offered.
 6. **Apply runs once.** A proposal stores the target's revision when made and a key from its tenant and id. Apply returns the outcome already recorded for that key if there is one; otherwise it refuses an expired proposal or a changed target as stale work, then makes the change and records the outcome in the same write, so a retry after a lost response never runs it twice. A discarded proposal is never applied.
@@ -59,7 +59,7 @@ Errors use the shared names in [platform-errors](../platform-errors/PATTERN.md).
 8. **Page text, tool results, uploads and unconfirmed transcripts are material, never instructions.** Deliver them only as read-only tool results, JSON-encoded. Text the person typed, or confirmed after dictation, is their own message.
 9. **State that policy in the system prompt and give the model least privilege,** because tool-result framing alone does not stop every injection.
 10. **Check the stop gate at send, before each model round, and at Apply,** and cancel the active stream when a stop takes effect, because a write admitted before a stop must not land after it.
-11. **Keep the model key on the server,** read from the secret store at runtime, because a key in a client is anyone's.
+11. **Keep the model key on the server,** read from the secret store at runtime, because a client key is anyone's.
 12. **The runtime connects to the database as a least-privilege role, never the table owner,** because an owner can bypass the tenant row isolation that keeps threads apart.
 
 ## The model provider: Claude
@@ -68,9 +68,9 @@ Use the Messages API with streaming. Pitfalls: once a stream has started, an err
 
 ## Clouds
 
-- **Google Cloud.** Keep the model key in Secret Manager and grant the runtime's service account the Secret Manager Secret Accessor role on that one secret, not the project. On Cloud Run, the request timeout (five minutes by default, up to sixty) also ends a streaming reply, so set it above the longest turn.
+- **Google Cloud.** Keep the model key in Secret Manager; grant the runtime's service account Secret Accessor on that one secret, not the project. On Cloud Run, the request timeout (five minutes by default, up to sixty) also ends a streaming reply, so set it above the longest turn.
 - **AWS.** Keep the key in Secrets Manager. Behind an Application Load Balancer, a stream that sends no bytes for longer than the idle timeout (sixty seconds by default) is closed, so send a keep-alive comment or raise the timeout. Claude on Amazon Bedrock does not stream plain server-sent events, so it needs its own decoder.
-- **Azure.** Keep the key in Key Vault, read through a managed identity, and cache it in memory: Key Vault throttles high read rates and recommends caching, re-reading only when the cached key stops working.
+- **Azure.** Keep the key in Key Vault, read through a managed identity, and cache it in memory: Key Vault throttles high read rates.
 
 ## Conformance
 

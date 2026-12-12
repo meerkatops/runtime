@@ -54,3 +54,5 @@ A product's ontology in one file, `ontology.json`: its object types, fields, lin
 ## License
 
 Apache License 2.0. See LICENSE and NOTICE.
+
+Copyright 2026 Meerkat Holdings LLC. Licensed under the Apache License 2.0.

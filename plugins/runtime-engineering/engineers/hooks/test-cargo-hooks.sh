@@ -138,6 +138,20 @@ rm -f "$P/rust-toolchain.toml"; printf '[toolchain]\nchannel = "/tmp/evil"\n' > 
 edit_json "$LIB" | case_ "a path as channel: skipped, never passed to rustup" "$CTX"'skipped: .*names no channel this hook can use' PATH="$FR:$PATH"
 reset
 
+echo "== cargo slot 2: taken without waiting, skipped when busy"
+mkdir -p "$HOME/.runtime/locks"
+python3 -c 'import fcntl,sys,time; f=open(sys.argv[1],"a"); fcntl.flock(f,fcntl.LOCK_EX); open(sys.argv[2],"w").close(); time.sleep(60)' "$HOME/.runtime/locks/cargo-slot-2" "$T/held" &
+holder=$!
+i=0; while [ ! -e "$T/held" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+printf '\npub fn bad() -> u8 { "x" }\n' >> "$LIB"
+edit_json "$LIB" | case_ "slot 2 busy: skipped, never waits, names the command" "$CTX"'cargo check skipped: slot busy.*cargo check --offline -p demo --all-targets'
+bash_json | case_ "slot 2 busy after a Bash change: skipped" "$CTX"'cargo check skipped: slot busy'
+kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null
+bash_json | case_ "slot 2 free again: same Bash change is checked" "$CTX"'cargo check --offline -p demo failed'
+edit_json "$LIB" | case_ "slot 2 free again: checked" "$CTX"'cargo check --offline -p demo failed'
+edit_json "$LIB" | case_ "the hook's own slot is freed when it exits" "$CTX"'cargo check --offline -p demo failed'
+reset
+
 echo "== the workspace must be inside the project"
 O=$HOME/work/outer; mkdir -p "$O/inner/src"
 printf '[workspace]\nmembers = ["inner"]\nresolver = "2"\n' > "$O/Cargo.toml"

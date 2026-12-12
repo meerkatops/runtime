@@ -17,6 +17,7 @@ import signal
 import stat
 import subprocess
 import time
+from pathlib import Path
 
 ROOTS_FILE = "~/.config/engineer-agents/trusted-roots"
 UNTRUSTED = "not a trusted repo; type check skipped"
@@ -43,13 +44,14 @@ class Runner:
         self.limit_s = limit_s
         self.end = time.monotonic() + limit_s
 
-    def run(self, cmd, cwd=None, env=None, stdin=None):
+    def run(self, cmd, cwd=None, env=None, stdin=None, *, capture=True):
         left = self.end - time.monotonic()
         if left <= 0:
             raise Deadline(cmd)
+        output = subprocess.PIPE if capture else subprocess.DEVNULL
         p = subprocess.Popen(cmd, cwd=cwd, env=env, start_new_session=True,
                              stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                             stdout=output, stderr=output)
         try:
             out, err = p.communicate(stdin.encode() if stdin is not None else None, timeout=left)
         except subprocess.TimeoutExpired:
@@ -57,10 +59,18 @@ class Runner:
                 os.killpg(p.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-            p.communicate()
+            try:
+                p.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+            finally:
+                # Detached descendants may still hold the other ends of these pipes.
+                for pipe in (p.stdin, p.stdout, p.stderr):
+                    if pipe is not None:
+                        pipe.close()
             raise Deadline(cmd)
-        return subprocess.CompletedProcess(cmd, p.returncode, out.decode("utf-8", "replace"),
-                                           err.decode("utf-8", "replace"))
+        return subprocess.CompletedProcess(cmd, p.returncode, (out or b"").decode("utf-8", "replace"),
+                                           (err or b"").decode("utf-8", "replace"))
 
 
 def deadline_s(name, default_s):
@@ -101,9 +111,23 @@ def project_root(data=None):
     return os.path.realpath(p)
 
 
+def containing_ancestor(path, root):
+    try:
+        root_stat = os.stat(root)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    resolved = Path(os.path.realpath(path))
+    for ancestor in (resolved, *resolved.parents):
+        try:
+            if os.path.samestat(os.stat(ancestor), root_stat):
+                return ancestor
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+    return None
+
+
 def inside(path, root):
-    rp = os.path.realpath(path)
-    return rp == root or rp.startswith(root + os.sep)
+    return containing_ancestor(path, root) is not None
 
 
 def private_file(path):

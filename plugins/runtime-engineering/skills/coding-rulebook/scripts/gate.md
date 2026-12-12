@@ -22,9 +22,9 @@ It runs each language's steps:
 
 | Language | Steps |
 | --- | --- |
-| Rust | fmt check, Clippy with warnings denied, cargo deny, tests |
-| JavaScript, TypeScript, React | Next typegen, type check, lint with no warnings, token check, tests, build, browser tests, SBOM |
-| Python | ruff format, ruff lint, pyright, pytest, SBOM |
+| Rust | fmt check, Clippy with warnings denied, cargo deny, the deploy image's Rust (`cargo +<version> check`, when `ci/release-rust-version` names one), tests |
+| JavaScript, TypeScript, React | Next typegen, type check, lint with no warnings, stylelint (when a dependency), token check, `npm audit --audit-level=high`, tests, build, browser tests, SBOM |
+| Python | ruff format, ruff lint, pyright, pip-audit, pytest, SBOM |
 
 Each step is one line in the checks file: the command, its exit code, the commit, the output's last lines, and its status (`pass`, `fail`, `needs-work` or `skipped`). A language with no manifest in a folder gets a `skipped` line, so what was not checked shows. It prints each step and the checks file's path. It exits 1 when any step fails, and 2 when no folder had a manifest, since nothing was checked.
 
@@ -39,6 +39,8 @@ node ci/gate.mjs --trueup
 ```
 
 This runs every step and writes `ci/gate-backlog.txt`, listing the steps that fail today (pass the same `--dir` folders). A step whose tool is not installed is left off the backlog and keeps failing until the tool is installed. Commit that file. A step on the backlog that fails shows `needs-work` and does not fail the run, so adopting the gate never turns a working repo red. To work through the backlog, fix a step, then delete its line.
+
+The file's `# steps:` line lists every step the trueup ran. A step added to the gate later, so missing from that line, shows `needs-work` when it fails, so a gate update never turns a repo red either; a new `--trueup` lists it. A backlog written before the `# steps:` line treats the steps added with it (the Rust toolchain, stylelint and both audits) the same way.
 
 ## SBOM
 

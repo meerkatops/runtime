@@ -1,20 +1,21 @@
 ---
 name: ground-react
-description: Grounds every React, Next.js, CSS and Material UI claim in their own documentation, read this session, and holds their facts, each with its page, and a starting app. Use for any claim about components, Hooks, Server Components, caching, CSS, theming, accessibility, component or browser tests or a release, and before a new front end's first file.
+description: Best practices for building React front ends with Next.js, Material UI and MUI X Data Grid, grounded in their own documentation, read this session. Use for any claim about React, Next.js, MUI or front-end accessibility, and before writing or reviewing a front end.
 ---
 
 # ground-react
 
-Base every front-end claim on a page read this session, its URL beside the claim. TypeScript, Node.js and `node --test` claims are /ground-typescript's.
+Base every React claim on a page read this session, with its URL beside it; the pages are in [sources](references/sources.md). When a page cannot be read or does not cover a claim, mark the claim as belief.
 
-1. Read what the repo runs: package.json, tsconfig, the Next.js or Vite config and the token file (the CSS file of theme custom properties). A new front end takes them from `${CLAUDE_SKILL_DIR}/assets/`, not /ground-typescript's starting files.
-2. Read React, Next.js and Material UI at https://react.dev/llms.txt, https://nextjs.org/docs/llms.txt and https://mui.com/material-ui/llms.txt, for the major the repo runs: a listed page is Markdown at its URL plus `.md`.
-3. Read CSS, accessibility and performance at the sites `sources.md` names, with WebFetch or curl.
+- Give each component one responsibility and split it as it grows.
+- Keep state minimal, derive the rest during render, and place it in the closest common parent.
+- Fetch in Server Components, parallelize requests and stream slow parts with Suspense.
+- Mark only interactive leaf files `"use client"` and render providers as deep as possible.
+- Use effects only to sync with external systems, with cleanup for fetches.
+- Build one `createTheme` with `ThemeProvider` at the root and enable `cssVariables`.
+- Define Data Grid columns, slots and props outside the component or memoize them.
+- Set `rowHeader` on the identifying Data Grid column and manage inner tab stops in `renderCell`.
+- Meet WCAG 1.4.3 (4.5:1 text) and 1.4.11 (3:1 interface), and hold LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1 at p75.
+- Test as a user does, querying by role first and by test ID last.
 
-Read with the Read tool:
-
-- `${CLAUDE_SKILL_DIR}/references/sources.md`: the pages, by question.
-- `${CLAUDE_SKILL_DIR}/references/start.md`: a new front end's decisions and traps.
-- `${CLAUDE_SKILL_DIR}/references/rules.md`: how each behaves.
-- `${CLAUDE_SKILL_DIR}/assets/README.md`: the starting app.
-- `${CLAUDE_SKILL_DIR}/references/freshness.json`: facts to re-check.
+The `react-engineer` agent builds by these practices and `react-review` judges by them.
