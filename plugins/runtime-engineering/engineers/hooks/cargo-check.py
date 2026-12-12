@@ -27,10 +27,11 @@ matching [A-Za-z0-9_-]+ and not starting with -. Every child runs in its own pro
 deadline (RUST_ENGINEER_DEADLINE_S, default 300 s).
 
 The runner, trust, state, safe git, the changed-file list and its signature are hookkit's. After Bash the check is
-skipped when no .rs file changed since the last Bash report.
+skipped when no .rs file changed since the last Bash check ran.
 
 Repo standards are not checked here: the agent's own checklist and the rulebook review hold them.
 """
+import fcntl
 import json
 import os
 import re
@@ -145,27 +146,44 @@ def installed_toolchain(run: Runner, rustup: str, channel: str):
 
 def cargo_env(toolchain: str) -> dict:
     env = {k: v for k, v in os.environ.items() if k not in CLEARED_ENV}
+    env.setdefault("CARGO_BUILD_JOBS", str(max(1, (os.cpu_count() or 2) // 2)))
     return dict(env, RUSTUP_TOOLCHAIN=toolchain, RUSTUP_AUTO_INSTALL="0", CARGO_TERM_COLOR="never")
 
 
+def take_slot():
+    """Slot 2 of the laptop's two cargo slots (ci/cargo-lock.sh's flock files), without waiting. Returns the open file
+    holding it, None when another build holds it. Closing the file frees the slot. Cargo's children do not inherit it
+    (Python opens files non-inheritable)."""
+    folder = os.path.join(os.environ.get("CARGO_LOCK_HOME") or os.path.expanduser("~"), ".runtime", "locks")
+    os.makedirs(folder, exist_ok=True)
+    slot = open(os.path.join(folder, "cargo-slot-2"), "a")
+    try:
+        fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        slot.close()
+        return None
+    return slot
+
+
 def targets(data, run: Runner, proj: str):
-    """The .rs files whose crates to check: the edited file, or after Bash every changed, untracked or deleted one in
-    the project (a deleted module breaks the crate that declared it); none when Bash left them as the last Bash
-    report saw them."""
+    """The Rust paths to check and any pending Bash signature (state file and value).
+
+    Bash includes changed, untracked, and deleted files so a deleted module still triggers a check of its crate.
+    """
     tool = data.get("tool_name", "")
     if tool in ("Edit", "Write"):
         f = (data.get("tool_input") or {}).get("file_path", "")
-        return [os.path.realpath(f)] if isinstance(f, str) and f.endswith(".rs") and os.path.exists(f) else []
+        files = [os.path.realpath(f)] if isinstance(f, str) and f.endswith(".rs") and os.path.exists(f) else []
+        return files, None
     if tool != "Bash":
-        return []
+        return [], None
     files, gone = changed_files(run, proj, (".rs",), SKIP_DIRS)
     if not files and not gone:
-        return []
+        return [], None
     sig, key = signature(files, gone), hookkit.state_file(NAME, data, proj, "sig")
     if read_state(key) == sig:
-        return []  # no Rust changed since the last Bash report
-    write_state(key, sig)
-    return files + gone
+        return [], None
+    return files + gone, (key, sig)
 
 
 def check(data) -> str:
@@ -178,8 +196,10 @@ def check(data) -> str:
 def check_crates(data, proj: str) -> str:
     run = Runner(hookkit.deadline_s(NAME, DEFAULT_DEADLINE_S))
     pkgs, out, sel = {}, [], ""
+    slot = None
     try:
-        for path in targets(data, run, proj):
+        paths, pending_signature = targets(data, run, proj)
+        for path in paths:
             pkg = package_of(path, proj) if inside(path, proj) else None  # outside, or a symlink out: ignored
             if not pkg:
                 continue
@@ -205,6 +225,19 @@ def check_crates(data, proj: str) -> str:
             else:
                 out.append(f"skipped: {name}'s cargo workspace {ws} is outside the project, so cargo check "
                            "did not run on it.")
+        if not by_ws:
+            return "\n\n".join(out)
+        # Never a third cargo build on the laptop: a busy slot skips the check rather than wait (commit and land still run).
+        try:
+            slot = take_slot()
+        except OSError:
+            slot = None
+        if slot is None:
+            names = " ".join(f"-p {n}" for ns in by_ws.values() for n in sorted(ns))
+            out.append(f"cargo check skipped: slot busy. Run `cargo check --offline {names} --all-targets` yourself "
+                       "before you finish.")
+            return "\n\n".join(out)
+        checked = False
         for ws, names in sorted(by_ws.items()):
             plist = [a for n in sorted(names) for a in ("-p", n)]
             sel = " ".join(plist)  # display only; cargo gets plist
@@ -228,6 +261,7 @@ def check_crates(data, proj: str) -> str:
                     continue
             r = run.run([cargo, "check", "--offline", *plist, "--all-targets", "--message-format=short"],
                         cwd=ws, env=cargo_env(toolchain))
+            checked = True
             text = r.stdout + r.stderr
             diag = [l for l in text.splitlines() if DIAG.search(l) and not l.startswith("warning: `")][:60]
             if r.returncode != 0:
@@ -238,11 +272,16 @@ def check_crates(data, proj: str) -> str:
                 out.append(f"cargo check --offline {sel} passed with warnings (toolchain {toolchain}; "
                            "CI runs clippy -D warnings; "
                            "fix them before you finish):\n" + "\n".join(diag))
+        if checked and pending_signature is not None:
+            write_state(*pending_signature)
         return "\n\n".join(out)
     except Deadline as e:
         return (f"cargo check timed out: the hook's {run.limit_s:g} s deadline passed while running "
                 f"`{' '.join(e.cmd[:6])}`, and it was killed, so nothing was checked. Run "
                 f"`cargo check --offline {sel or '-p <crate>'} --all-targets` yourself before you finish.")
+    finally:
+        if slot is not None:
+            slot.close()
 
 
 def main(argv) -> int:

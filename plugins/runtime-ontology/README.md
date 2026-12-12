@@ -64,3 +64,5 @@ This plugin is built for Claude Code and has not been tested in Codex. The two a
 ## License
 
 Apache-2.0. See `LICENSE` and `NOTICE`.
+
+Copyright 2026 Meerkat Holdings LLC. Licensed under the Apache License 2.0.

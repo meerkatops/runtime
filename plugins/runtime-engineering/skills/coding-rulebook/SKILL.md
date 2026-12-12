@@ -1,32 +1,31 @@
 ---
 name: coding-rulebook
-description: Holds our coding rulebook: how we write code for the machine and for the agents that read it, each rule with its source. It has one shared file and one each for Rust, TypeScript, Python and React front ends, each with its tool gate. Use before writing or reviewing code, on "check the coding rulebook" or "are you abiding by the rulebook", and to add a rule.
+description: Holds our coding rulebook: how we write code for the machine and for the agents that read it, each rule with its source. It has one shared file and one each for TypeScript, Python and React front ends, and one for site maps, each with its tool gate; Rust's rules live in /ground-rust. Use before writing or reviewing code, on "check the coding rulebook", and to add a rule.
 ---
 
 # coding-rulebook
 
-The rules live in five files. Read them with the Read tool:
+Checks: `shared.md`'s Quick and full checks. Under a pipeline, run the checks its skill names; else a receipt is the record, or `node ${CLAUDE_SKILL_DIR}/scripts/checks.mjs` records them (B3). A builder never pushes; its session lands it.
 
-- `${CLAUDE_SKILL_DIR}/references/shared.md`: the concepts reviewers judge by (C1 to C4: well scaffolded, clean code, anti-slop, reuse), the rules for all languages (A) and for agents (G), and the review bar, severities and report format (B1 to B3). Everyone reads it.
-- `${CLAUDE_SKILL_DIR}/references/rust.md`: the R rules.
-- `${CLAUDE_SKILL_DIR}/references/typescript.md`: the T rules, which plain Node JavaScript follows too (T23).
-- `${CLAUDE_SKILL_DIR}/references/python.md`: the P rules.
-- `${CLAUDE_SKILL_DIR}/references/react.md`: the X rules, for a React front end: React, Next.js, CSS and the component library. React code is TypeScript, so its reader reads `typescript.md` too.
+The rules are in `${CLAUDE_SKILL_DIR}/references/`: `shared.md` (C, A, G, B), `typescript.md` (T, plain Node JavaScript too), `python.md` (P), `react.md` (X) and `sitemap.md` (N). Rust's practice is in /ground-rust. `review.md` is how a reviewer judges and reports.
 
-An id's letter names its file. Each language file also says how its process leaves a crash record, its tool gate and where its shared libraries live.
+## The read set
 
-## Before writing code
+Each language's engineer and reviewer read the same set, whole:
 
-Read `shared.md` and the file of each language the work touches, and load that language's ground skill. After every edit, run what the language file's "Check after every edit" rule names; run the gate before any review and record it as the checks file (`shared.md` B3). In a repo that predates the rulebook, the gate is the repo's own CI command (`shared.md`, Existing repos).
+- Rust: `shared.md` and /ground-rust.
+- TypeScript and Node JavaScript: `shared.md`, `typescript.md`, /ground-typescript's files.
+- Python: `shared.md`, `python.md`, /ground-python's files.
+- React: `shared.md`, `typescript.md`, `react.md`, /ground-react's files.
+- Site maps: the read set of each language the change touches, then `sitemap.md` and /ground-sitemap's `references/graph.md` and `references/sources.md`.
+- Every language adds /secure-build's rules; Parquet work adds /ground-parquet's files.
 
-## Check work against it
+## Build or check by it
 
-1. Read `shared.md` and each touched language's file whole.
-2. Read the checks file (B3) when you are given one. With none, a builder runs the gate and writes one, and a reviewer says so as B3 describes.
-3. Check the work against each rule in those files, reading the code itself, not its description.
-4. Grade each break by its consequence (B2) and hold the work to the review bar (B1): good, not perfect. Only a CRITICAL or HIGH you reproduced blocks; the rest is backlog.
-5. Report in B3's format; a rule that does not fit the work gets one line in `notes`.
+1. Read the read set of each language the work touches.
+2. A builder builds to /secure-build, its S1 access line first, and to A5 and A10. It runs the language's "Check after every edit" rule and, before it returns, the gate and the security steps (A12), recorded as Checks says. A check skipped, errored or checking nothing goes under Open, never with the passes. It returns what changed (files, public items, signatures), reuse, each command and test with its result, the checks file's path, the commit it ended at when it committed, its message ending in a `Built-By: claude|codex|agy` trailer, the todo steps done, added or skipped, one Lesson line per thing a later run could not cheaply rediscover, and Open: anything blocked.
+3. A reviewer also reads `review.md` and reports in its format.
 
 ## Add a rule
 
-A rule joins only with its source: a page, a talk with its quote, a paper read, or a failure seen at least twice; a choice of our own that no public source states says `our rule, with no public source` and gives its reason. Add rules only to the five rules files. Follow "Adding a rule" at the end of `shared.md`.
+Rules go only in the rules files listed above (a Rust rule in /rust-engineer), added as `shared.md`'s "Adding a rule" says.

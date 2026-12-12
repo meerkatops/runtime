@@ -26,3 +26,5 @@ A crate's own release compile stays under 60 seconds and its `src/` under about 
 ## License
 
 Apache-2.0 (see `LICENSE` and `NOTICE` here and in `skills/ground-rust`).
+
+Copyright 2026 Meerkat Holdings LLC. Licensed under the Apache License 2.0.

@@ -7,7 +7,7 @@ Rename `gitignore` to `.gitignore`. Run `npm install` once to write `package-loc
 ## The files
 
 - `package.json`: the scripts the coding-rulebook's React tool gate runs (`typecheck`, `lint`, `check:tokens`, `test`, `build`, `e2e`) and every dependency pinned to an exact version. `overrides` lets three lint plugins install beside ESLint 10, which they do not yet list as a peer.
-- `tsconfig.json`: ground-typescript's strict flags, set for a bundler, with `skipLibCheck: true` as the rulebook's X21 allows.
+- `tsconfig.json`: ground-typescript's strict flags, set for a bundler, with `skipLibCheck: true` as the rulebook's X21 allows. `tsc --skipLibCheck false` fails only on third-party declarations: @mui/material 9.5.0 on `exactOptionalPropertyTypes` (TS2430), Next.js 16.4.6's `.next/types/link.d.ts` on a missing `JSX` namespace (TS2503), and Vitest 5.1.0 and @testing-library/jest-dom 7.0.1 declaring `Assertion` with different type parameters (TS2428). `allowJs: false`, since `next build` otherwise writes `true` (Next.js 16.4.6); `import-x/no-cycle` needs `import-x/parsers` and a TypeScript resolver (eslint-plugin-import-x 4.17.1).
 - `next.config.ts`: Cache Components with partial prefetching, typed routes, and the Content Security Policy header, sent without a nonce.
 - `eslint.config.mjs`: the lint step's config.
 - `app/tokens.css`: the one theme source, light by default and dark by the system setting. Its values are placeholders: put the design system's in their place.

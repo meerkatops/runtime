@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# The <product> image: <bin>, built from source and run on distroless. Copy this file as `Dockerfile`, then name <product>
+# and <bin>. RUST_VERSION is the channel rust-toolchain.toml pins, so the image builds with the compiler every check ran on.
+# Pin both base images by digest (`image@sha256:...`) before you ship; a tag moves.
+ARG RUST_VERSION=1.99.1
+FROM rust:${RUST_VERSION}-bookworm AS build
+# Private git dependencies, when a crate has any, fetch with git and its credentials.
+ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    set -eu; \
+    cargo build --locked --release -p <product> --bin <bin>; \
+    install -D target/release/<bin> /out/<bin>
+
+# glibc and libgcc, no shell, user 65532.
+FROM gcr.io/distroless/cc-debian12:nonroot
+COPY --from=build /out/<bin> /usr/local/bin/<bin>
+USER nonroot
+ENTRYPOINT ["<bin>"]

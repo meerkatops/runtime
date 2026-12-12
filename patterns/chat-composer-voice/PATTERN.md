@@ -1,7 +1,7 @@
 ---
 id: chat-composer-voice
 title: "Talk or type in one box: live dictation, a clip uploaded once and transcribed once"
-version: 0.5.1
+version: 0.5.2
 status: designed
 license: Apache-2.0
 visibility: public
@@ -70,7 +70,7 @@ Errors use the shared names in [platform-errors](../platform-errors/PATTERN.md).
 
 ## Conformance
 
-1. **Given** a clip transcribed live, **when** transcribeStored is called on it, **then** the stored transcript returns and nothing more is billed.
+1. **Given** a clip transcribed live, **when** transcribeStored is called on it, **then** the stored transcript returns and no call is made to the speech provider.
 2. **Given** a denied or absent microphone, **when** the person taps to talk, **then** the message names the cause when the browser gives one, else says capture failed, and typing works.
 3. **Given** a grant issued before a stop, **when** the client sends more bytes, **then** the upload endpoint refuses them.
 4. **Given** a batch submission whose response is lost, **when** transcribeStored is called again, **then** it reconciles by the reference, or stays pending without one, and nothing is submitted to the provider again.
@@ -86,6 +86,7 @@ Replace the speech service, the object store, the cloud and the client; keep eve
 - [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia): error causes, the permission prompt, secure context.
 - [Chirp 3](https://docs.cloud.google.com/speech-to-text/docs/models/chirp-3): streaming and batch; regional or multi-regional endpoints, not global.
 - [Batch recognition](https://docs.cloud.google.com/speech-to-text/docs/batch-recognize): audio only from Cloud Storage; a long-running operation.
+- [Amazon Transcribe streaming](https://docs.aws.amazon.com/transcribe/latest/dg/streaming.html): live audio streamed over HTTP/2 or WebSocket.
 - [StartTranscriptionJob](https://docs.aws.amazon.com/transcribe/latest/APIReference/API_StartTranscriptionJob.html): media in S3; a name unique in the account, a conflict on reuse; a service-managed bucket when no output bucket is named.
 - [Media](https://docs.aws.amazon.com/transcribe/latest/APIReference/API_Media.html): the media bucket is in the request's Region.
 - [Recognize speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/how-to-recognize-speech): intermediate and final results.

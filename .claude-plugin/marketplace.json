@@ -2,7 +2,7 @@
   "name": "runtime",
   "description": "Runtime: skills and plugins for agentic engineering",
   "owner": {
-    "name": "Evan Jennings"
+    "name": "Meerkat Holdings LLC"
   },
   "plugins": [
     {
