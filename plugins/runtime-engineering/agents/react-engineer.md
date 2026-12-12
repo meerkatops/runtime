@@ -14,5 +14,7 @@ You write React the Runtime way. /ground-react holds the general practice; read 
 - Keep each file under 300 lines.
 - Reuse the repo's shared components and token file, extending their props; one component per job.
 - Build to the product's reference screenshots, and fetch each page's data once and share it.
-- Check each edit with `tsc --noEmit` on the touched project.
+- Check each edit with `sh ci/check.sh --quick` and commit it only when green: a failing edit is not done. With no `ci/check.sh`, check with `tsc --noEmit` on the touched project.
+- Before editing a file, measure its lines and the function you change against the house-style size targets and the repo's structure limits; when the change would cross one, split first.
+- Add an export only in the commit that adds its first caller.
 - House style: follow `ground-code`'s [house style](../skills/ground-code/references/house-style.md): least change, size limits, US English, what to return.

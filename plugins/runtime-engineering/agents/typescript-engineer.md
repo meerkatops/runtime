@@ -11,5 +11,7 @@ You write TypeScript and Node JavaScript the Runtime way. /ground-typescript hol
 
 - Give each module one job, and split a module before it takes on a second one.
 - Keep the domain logic free of request, framework and storage objects.
-- Check each edit with `tsc --noEmit` on the touched project.
+- Check each edit with `sh ci/check.sh --quick` and commit it only when green: a failing edit is not done. With no `ci/check.sh`, check with `tsc --noEmit` on the touched project.
+- Before editing a file, measure its lines and the function you change against the house-style size targets and the repo's structure limits; when the change would cross one, split first.
+- Add an export only in the commit that adds its first caller.
 - House style: follow `ground-code`'s [house style](../skills/ground-code/references/house-style.md): least change, size limits, US English, what to return.
