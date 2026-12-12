@@ -1,0 +1,125 @@
+{
+ "about": "Each fact this skill states in its own words, with the page that states it and a phrase that page must still carry. Checked by the toolbox's freshness check; when one fails, re-read the page and correct the skill and this line together.",
+ "facts": [
+  {
+   "claim": "A1: WCAG 2.2 is the W3C Recommendation of 12 December 2024",
+   "url": "https://www.w3.org/TR/WCAG22/",
+   "phrase": "W3C Recommendation 12 December 2024"
+  },
+  {
+   "claim": "A1: 4.1.1 Parsing is obsolete and removed from WCAG 2.2",
+   "url": "https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/",
+   "phrase": "4.1.1 Parsing is obsolete and removed from WCAG 2.2"
+  },
+  {
+   "claim": "A1: under 2.0 and 2.1, 4.1.1 is always satisfied for HTML or XML",
+   "url": "https://www.w3.org/WAI/standards-guidelines/wcag/faq/",
+   "phrase": "always satisfied for any content using HTML or XML"
+  },
+  {
+   "claim": "A5: color is not the only visual means of conveying information",
+   "url": "https://www.w3.org/TR/WCAG22/",
+   "phrase": "Color is not used as the only visual means of conveying information"
+  },
+  {
+   "claim": "A6: text contrast at least 4.5:1",
+   "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+   "phrase": "Ensuring that a contrast ratio of at least 4.5:1 exists between text"
+  },
+  {
+   "claim": "A6: non-text contrast at least 3:1 against adjacent colors",
+   "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+   "phrase": "of at least 3:1 against adjacent color(s)"
+  },
+  {
+   "claim": "A7: target size minimum is 24 by 24 CSS pixels",
+   "url": "https://www.w3.org/TR/WCAG22/",
+   "phrase": "is at least 24 by 24"
+  },
+  {
+   "claim": "A8: reflow at 320 CSS pixels",
+   "url": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+   "phrase": "320 CSS pixels"
+  },
+  {
+   "claim": "A8: letter spacing 0.12 times the font size",
+   "url": "https://www.w3.org/TR/WCAG22/",
+   "phrase": "to at least 0.12 times the font size"
+  },
+  {
+   "claim": "A9: motion animation triggered by interaction can be disabled",
+   "url": "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html",
+   "phrase": "triggered by interaction can be disabled"
+  },
+  {
+   "claim": "A15: a statement includes the standard applied and contact information",
+   "url": "https://www.w3.org/WAI/planning/statements/",
+   "phrase": "Contact information in case users encounter problems"
+  },
+  {
+   "claim": "A16: VPAT 2.5Rev April 2025 has a WCAG edition",
+   "url": "https://www.itic.org/policy/accessibility/vpat",
+   "phrase": "VPAT 2.5Rev WCAG (April 2025)"
+  },
+  {
+   "claim": "A16: VPAT 2.5Rev April 2025 has a 508 edition",
+   "url": "https://www.itic.org/policy/accessibility/vpat",
+   "phrase": "VPAT 2.5Rev 508 (April 2025)"
+  },
+  {
+   "claim": "A16: four conformance levels",
+   "url": "https://www.itic.org/policy/accessibility/vpat",
+   "phrase": "supports; partially supports; does not support; or not applicable"
+  },
+  {
+   "claim": "A16: the ACR header carries evaluation methods",
+   "url": "https://www.section508.gov/sell/how-to-create-acr-with-vpat/",
+   "phrase": "Evaluation methods"
+  },
+  {
+   "claim": "A18: Title II names WCAG 2.1 Level AA",
+   "url": "https://www.ada.gov/resources/2024-03-08-web-rule/",
+   "phrase": "Version 2.1, Level AA is the technical standard"
+  },
+  {
+   "claim": "A18: entities of 50,000 or more comply by April 26, 2027",
+   "url": "https://www.ada.gov/resources/2024-03-08-web-rule/",
+   "phrase": "50,000 or more to April 26, 2027"
+  },
+  {
+   "claim": "A18: entities under 50,000 and special districts comply by April 26, 2028",
+   "url": "https://www.ada.gov/resources/2024-03-08-web-rule/",
+   "phrase": "is extended to April 26, 2028"
+  },
+  {
+   "claim": "A18: governments make sure their contractors follow Title II",
+   "url": "https://www.ada.gov/resources/2024-03-08-web-rule/",
+   "phrase": "make sure that their contractors follow Title II"
+  },
+  {
+   "claim": "A18: 508 E205.4 names WCAG 2.0 Level A and Level AA",
+   "url": "https://www.access-board.gov/ict/",
+   "phrase": "Level A and Level AA Success Criteria and Conformance Requirements in WCAG 2.0"
+  },
+  {
+   "claim": "A22: axe-core finds on average 57% of WCAG issues",
+   "url": "https://github.com/dequelabs/axe-core",
+   "phrase": "on average 57% of WCAG issues automatically"
+  },
+  {
+   "claim": "A22: axe-core WCAG 2.2 rules are disabled by default",
+   "url": "https://raw.githubusercontent.com/dequelabs/axe-core/develop/doc/rule-descriptions.md",
+   "phrase": "These rules are disabled by default, until WCAG 2.2 is more widely adopted and required."
+  },
+  {
+   "claim": "A22: axe-core is MPL-2.0",
+   "url": "https://raw.githubusercontent.com/dequelabs/axe-core/develop/LICENSE",
+   "phrase": "Mozilla Public License, version 2.0"
+  },
+  {
+   "claim": "A11: prefers-reduced-motion detects a setting to minimize non-essential motion",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion",
+   "phrase": "minimize the amount of non-essential motion"
+  }
+ ]
+}

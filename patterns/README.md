@@ -56,6 +56,7 @@ monolithic document.
 | [search-preview](search-preview/PATTERN.md) | The preview pane of search results, drawn safely from the server, with highlights at the server's positions and the original beside its translation | Mixed |
 | [index-tags](index-tags/PATTERN.md) | Tags people put on items and libraries, searched, listed and exported, inside each person's access | Mixed |
 | [index-comments](index-comments/PATTERN.md) | Comment threads on an item, with mentions, optional text anchors and notifications, inside each person's access | Mixed |
+| [accessibility-make-it-yours](accessibility-make-it-yours/PATTERN.md) | Make it yours: an accessibility figure in every top bar that opens private display settings, each applied the moment it changes | Proven |
 | [design-clear-ui](design-clear-ui/PATTERN.md) | A screen anyone can use on sight, with no manual, that still shows everything it needs to | Designed |
 | [index-deploy-kubernetes](index-deploy-kubernetes/PATTERN.md) | Run the index pipeline on Kubernetes | Designed |
 | [chat-composer](chat-composer/PATTERN.md) | An in-app chat composer: streamed replies that stop, proposals the person applies, and page text handled as material, never instructions | Designed |

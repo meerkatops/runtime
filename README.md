@@ -23,7 +23,7 @@ Then say "install the status line", or run its `scripts/install.sh`. The status 
 
 ## Engineering
 
-Engineer and reviewer agents for Rust, TypeScript, Python and React, the coding rulebook they are held to (rules with ids), and five ground skills (Rust, TypeScript, Python, React, Parquet) whose facts cite first-party sources. An engineer writes with a checker in the loop: after each edit a hook runs `cargo check`, `tsc`, or `ruff` and the type checker, and hands the errors back. A reviewer judges a change against the rulebook and the ground skill. macOS and Linux.
+Engineer and reviewer agents for Rust, TypeScript, Python and React, the coding rulebook they are held to (rules with ids), and six ground skills (Rust, TypeScript, Python, React, Parquet, Accessibility) whose facts cite first-party sources. An engineer writes with a checker in the loop: after each edit a hook runs `cargo check`, `tsc`, or `ruff` and the type checker, and hands the errors back. A reviewer judges a change against the rulebook and the ground skill. macOS and Linux.
 
 ```
 /plugin install runtime-engineering@runtime
@@ -49,7 +49,7 @@ A product's ontology in one file, `ontology.json`: its object types, fields, lin
 
 ## Patterns
 
-[patterns/](patterns/README.md) holds 47 design patterns for building document intake, indexing, search and review, and an in-app chat composer with voice: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
+[patterns/](patterns/README.md) holds 48 design patterns for building document intake, indexing, search and review, an in-app chat composer with voice, and private accessibility display settings: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
 
 ## License
 

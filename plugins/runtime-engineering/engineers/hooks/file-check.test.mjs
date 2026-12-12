@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const HOOK = fileURLToPath(new URL("./file-check.py", import.meta.url));
 const GITLEAKS_CONFIG = fileURLToPath(new URL("../../skills/coding-rulebook/scripts/gitleaks/extend.toml", import.meta.url));
 // Built here, never written whole, so this file is not itself a secret to scan.
-const fakeKey = () => ["sk", "-ant-", "api03-", "aB3dE5fG7hJ9kLmN2pQ4rS6tU8vWxYz0".repeat(3)].join(""); // gitleaks:allow
+const fakeKey = () => ["sk", "-ant-", "api03-", ["aB3dE5fG", "7hJ9kLmN", "2pQ4rS6t", "U8vWxYz0"].join("").repeat(3)].join("");
 const has = (tool) => spawnSync("sh", ["-c", `command -v ${tool}`]).status === 0;
 
 function project(files = {}) {
