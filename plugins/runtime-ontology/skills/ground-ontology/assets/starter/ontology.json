@@ -5,6 +5,13 @@
   "codeRoot": ".",
   "owners": [],
   "objects": [],
+  "interfaces": [
+    {
+      "id": "Sourced",
+      "description": "A record that is real or generated (seeded, fixture, demo or agent-made); every type that can hold generated records implements it (rule 17).",
+      "fields": [{ "name": "origin", "type": "enum", "values": ["real", "synthetic"], "description": "real: made by a person's own use; synthetic: generated." }]
+    }
+  ],
   "links": [],
   "actions": [],
   "patterns": [],

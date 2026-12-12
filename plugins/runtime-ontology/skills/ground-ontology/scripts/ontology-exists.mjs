@@ -2,7 +2,7 @@
 // The exists check, item by item as the skill's SKILL.md lists it.
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { checkFamilies, checkRegistry, checkScreens, readRegistry, sourceIds } from "./ontology-controls.mjs";
+import { checkFamilies, checkRegistry, checkRoutes, checkScreens, hasPersonOnlyRule, ontologyView, readRegistry, sourceIds } from "./ontology-controls.mjs";
 import { checkFieldsInHome } from "./ontology-fields.mjs";
 import { homeSymbol } from "./ontology-code.mjs";
 import { isRecord, records, strings, text } from "./ontology-input.mjs";
@@ -106,6 +106,39 @@ function checkImplements(run, object, at, interfaces) {
   }
 }
 
+/** The values a Sourced record's origin holds (rule 17). */
+const ORIGINS = ["real", "synthetic"];
+
+/** The interface Sourced, when declared, has the field origin, an enum of exactly real and synthetic. @param {Run} run @param {Json} face @param {string} at */
+function checkSourced(run, face, at) {
+  const origin = records(face.fields).find((f) => text(f, "name") === "origin");
+  if (origin === undefined) {
+    run.out.push({ rule: "sourced", at: `${at}/fields`, message: `interface Sourced declares no field origin; origin is an enum of exactly ${ORIGINS.join(" and ")} (rule 17)` });
+    return;
+  }
+  const values = strings(origin.values);
+  if (text(origin, "type") !== "enum" || values.length !== ORIGINS.length || !ORIGINS.every((v) => values.includes(v))) {
+    const now = text(origin, "type") === "enum" ? `lists ${values.length === 0 ? "no values" : values.join(", ")}` : `is of type ${text(origin, "type") || "none"}`;
+    run.out.push({ rule: "sourced", at: `${at}/fields`, message: `interface Sourced's field origin ${now}; it is an enum of exactly ${ORIGINS.join(" and ")} (rule 17)` });
+  }
+}
+
+/** Each field's pattern compiles, and its example, when both are given, matches it. @param {Run} run @param {string} owner @param {Json} record @param {string} at */
+function checkFormats(run, owner, record, at) {
+  for (const field of records(record.fields)) {
+    const [label, source, example] = [`${owner}.${text(field, "name")}`, text(field, "pattern"), field.example];
+    if (source === "") continue;
+    let pattern;
+    try {
+      pattern = new RegExp(source, "u");
+    } catch (err) {
+      run.out.push({ rule: "format", at: `${at}/fields`, message: `field ${label}'s pattern ${source} does not compile: ${err instanceof Error ? err.message : String(err)}` });
+      continue;
+    }
+    if (typeof example === "string" && !pattern.test(example)) run.out.push({ rule: "format", at: `${at}/fields`, message: `field ${label}'s example "${example}" does not match its pattern ${source}` });
+  }
+}
+
 /**
  * A home whose line does not name its symbol cannot be watched by that symbol: the drift check lists it.
  * @param {string} label @param {string} home @param {string} symbol @param {string} at @returns {Finding}
@@ -123,6 +156,10 @@ function checkObjects(run) {
   oneRecordEach(interfaceRecords.map(([r]) => r), "id", "interface", "interfaces", run.out);
   const interfaces = new Map(interfaceRecords.map(([r]) => [text(r, "id"), records(r.fields).map((f) => text(f, "name"))]));
   for (const name of interfaces.keys()) run.homes.typeNames.add(name);
+  for (const [face, at] of interfaceRecords) {
+    if (text(face, "id") === "Sourced") checkSourced(run, face, at);
+    checkFormats(run, text(face, "id"), face, at);
+  }
   const objects = sound(run, "objects");
   if (records(run.onto.objects).length === 0) run.out.push({ rule: "exists", at: "/objects", message: "the ontology names no object type, so it does not exist yet" });
   oneRecordEach(objects.map(([r]) => r), "id", "object type", "objects", run.out);
@@ -143,6 +180,7 @@ function checkObjects(run) {
     if (new Set(fields).size !== fields.length) run.out.push({ rule: "two-owners", at: `${at}/fields`, message: `object type ${id} declares a field twice` });
     run.fieldsOf.set(id, new Set(fields));
     checkImplements(run, object, at, interfaces);
+    checkFormats(run, id, object, at);
     const home = run.code.resolveHome(text(object, "home"), symbol, `object type ${id}`, `${at}/home`, run.out);
     if (home === null) continue;
     run.named.push({ name: symbol, file: home.file, label: `object type ${id}`, kind: "object", owner: id });
@@ -269,10 +307,46 @@ function checkActionWrites(run, action, at) {
   }
 }
 
+/** A property of an action's inputs is typed when it names a type, an enum, a const or a $ref. */
+const TYPED = ["type", "enum", "const", "$ref"];
+
+/**
+ * An action's inputs are a closed object schema: type object, additionalProperties false, every property typed, and
+ * required naming its properties.
+ * @param {Run} run @param {Json} action @param {string} at
+ */
+function checkInputs(run, action, at) {
+  const inputs = action.inputs;
+  if (!isRecord(inputs)) return;
+  const id = text(action, "id");
+  /** @param {string} why */
+  const loose = (why) => run.out.push({ rule: "inputs", at: `${at}/inputs`, message: `action ${id}'s inputs ${why} (rule 3)` });
+  if (inputs.type !== "object") loose(`are not type "object"; an action's arguments are one object`);
+  if (inputs.additionalProperties !== false) loose("do not set additionalProperties to false; an argument nobody declared is refused");
+  const properties = isRecord(inputs.properties) ? inputs.properties : {};
+  for (const [name, property] of Object.entries(properties)) {
+    if (!isRecord(property) || !TYPED.some((key) => Object.hasOwn(property, key))) loose(`leave the property ${name} untyped; give it a type, enum, const or $ref`);
+  }
+  for (const name of strings(inputs.required)) if (!Object.hasOwn(properties, name)) loose(`require ${name}, which is not one of their properties`);
+}
+
+/**
+ * When the ontology declares modules (a list of at least one), every action names one of them; an action never names a module that is not declared.
+ * @param {Run} run @param {Json} action @param {string} at @param {Set<string> | null} modules null when the ontology declares none
+ */
+function checkModule(run, action, at, modules) {
+  const [id, module] = [text(action, "id"), text(action, "module")];
+  if (module === "" && modules !== null) run.out.push({ rule: "module", at, message: `action ${id} names no module; the ontology declares modules, so every action names one (rule 3)` });
+  else if (module !== "" && modules?.has(module) !== true) run.out.push({ rule: "module", at: `${at}/module`, message: `action ${id} names the module "${module}", which is not a declared module (rule 3)` });
+}
+
 /** @param {Run} run @returns {number} the actions checked */
 function checkActions(run) {
   const actions = sound(run, "actions");
   oneRecordEach(actions.map(([r]) => r), "id", "action", "actions", run.out);
+  const moduleRecords = records(run.onto.modules).length > 0 ? sound(run, "modules") : null;
+  if (moduleRecords !== null) oneRecordEach(moduleRecords.map(([r]) => r), "id", "module", "modules", run.out);
+  const modules = moduleRecords === null ? null : new Set(moduleRecords.map(([r]) => text(r, "id")));
   for (const [action, at] of actions) {
     const id = text(action, "id");
     if (run.actionObject.has(id)) continue;
@@ -283,6 +357,10 @@ function checkActions(run) {
     if (!run.fieldsOf.has(object)) run.out.push({ rule: "action", at: `${at}/object`, message: `action ${id} acts on "${object}", which is not an object type` });
     checkActionKind(run, action, at);
     checkActionWrites(run, action, at);
+    checkInputs(run, action, at);
+    checkModule(run, action, at, modules);
+    const agent = text(action, "agent");
+    if (hasPersonOnlyRule(action) && agent !== "" && agent !== "never") run.out.push({ rule: "agent", at: `${at}/agent`, message: `action ${id} carries the person-only rule, which means agent "never", but says agent "${agent}"; one of them is wrong (rule 15)` });
     const home = run.code.resolveHome(text(action, "home"), symbol, `action ${id}`, `${at}/home`, run.out);
     if (home === null) continue;
     run.named.push({ name: symbol, file: home.file, label: `action ${id}`, kind: "action", owner: id });
@@ -320,8 +398,8 @@ function real(path) {
 }
 
 /**
- * Every registered control names a declared object type and an action on it; with an attribute set, the screens and
- * the registry agree.
+ * Every registered control names a declared object type and an action on it, and every api control's route is in
+ * the code; with an attribute set, the screens and the registry agree.
  * @param {Run} run @param {Json} defs @param {string} folder @returns {{ controls: number, credit: Record<string, number> | null }} credit is null when no attribute is set
  */
 function checkControls(run, defs, folder) {
@@ -332,10 +410,11 @@ function checkControls(run, defs, folder) {
   const registry = readRegistry(registryFile, defs, run.out);
   if (registry === null) return none;
   const { controls, carriers, families } = registry;
-  checkRegistry(controls, run, run.out);
+  checkRegistry(controls, { ...ontologyView(run.onto), fieldsOf: run.fieldsOf, actionObject: run.actionObject }, run.out);
+  const skip = new Set([real(resolve(folder, "ontology.json")), real(registryFile)]);
+  checkRoutes(controls, run.code, skip, run.out);
   const attribute = text(settings, "attribute");
   if (attribute === "") return { controls: controls.length, credit: null };
-  const skip = new Set([real(resolve(folder, "ontology.json")), real(registryFile)]);
   const onScreens = sourceIds(run.code, attribute, skip, carriers);
   const credit = checkScreens(controls, onScreens, attribute, run.out, { strict: run.options.strict === true, families: checkFamilies(controls, families, onScreens, run.code, run.out) });
   return { controls: controls.length, credit };

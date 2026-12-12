@@ -4,9 +4,10 @@
 
 ## The file
 
-`ontologyVersion` ("1"), `product`, `description`, `codeRoot` (relative to ontology.json), optional `roots`, `controls`, `interfaces` and `ignored`, and the lists below. Every list the schema requires is present, empty or not.
+`ontologyVersion` ("1"), `product`, `description`, `codeRoot` (relative to ontology.json), optional `roots`, `controls`, `interfaces`, `modules` and `ignored`, and the lists below. Every list the schema requires is present, empty or not.
 
 - `roots`: named folders beside `codeRoot`, each relative to ontology.json, for a product whose code is in more than one place: `{ "app": "src" }`, then a home `app:customer.ts#registerCustomer` or `app:room.ts:1`.
+- `modules`: the code's modules, each `{ "id", "description" }` (description optional), each named once. `module` on an action is optional in the schema, but once the ontology declares `modules` every action names one of them (rule 3).
 - `ignored`: files and types the drift check stops offering as candidates, each `{ "name", "reason" }`; `name` is a path relative to `codeRoot`, a type name, or `path#export` for one export of a file (a component the drift check would read as an action).
 
 ## owner
@@ -30,7 +31,7 @@ A thing the product holds. `owner` is one declared owner; `systemOfRecord`, when
 ]
 ```
 
-A field's `type` is one of `id`, `string`, `integer`, `number`, `boolean`, `date`, `datetime`, `enum` (with `values`, which must match the values its home file declares, both ways) or `reference`. A field may also carry `aliases`, `sameAs`, `derivedFrom` (the declared fields its value is computed from) and `unique` (no two objects hold the same value).
+A field's `type` is one of `id`, `string`, `integer`, `number`, `boolean`, `date`, `datetime`, `enum` (with `values`, which must match the values its home file declares, both ways) or `reference`. A field may also carry `aliases`, `sameAs`, `derivedFrom` (the declared fields its value is computed from), `unique` (no two objects hold the same value), `pattern` (a regular expression, read with the `u` flag, every real value matches) and `example` (one value in the real format; when `pattern` is given it must match, and an example with no pattern is fine).
 
 ```json
 { "id": "Customer", "aliases": ["Guest"], "sameAs": ["https://schema.org/Person"], "owner": "accounts",
@@ -47,6 +48,8 @@ A shape more than one object type shares: its `fields`, which each type that imp
 { "id": "Named", "description": "Anything a person picks from a list by its name.", "fields": [{ "name": "name", "type": "string" }] }
 ```
 
+The starter declares `Sourced`, whose field `origin` is an enum of exactly `real` and `synthetic`; a type that can hold generated records implements it (rule 17).
+
 ## link
 
 A named relationship between two object types: `from`, `to`, `cardinality` (`one-to-one`, `one-to-many`, `many-to-one`, `many-to-many`), and `via`, the field of the `from` type that holds it, when one does. `backedBy` says what holds it: `foreign-key` (named in `via`), `join-table` or `object`. `inverse` is its name read from the `to` side, a name the `to` type does not already use.
@@ -58,12 +61,15 @@ A named relationship between two object types: `from`, `to`, `cardinality` (`one
 
 ## action
 
-Something a person or agent does to an object type. `kind` is `change` (the default) or `view`. `object` is the object type it acts on; `reads` and `writes` name every field it touches as `ObjectType.field`. What each kind reads and writes is rule 3. An action that writes another type's fields names that type's system of record in `system`. `requires` says who may run it; `rules` are what holds before it runs (`precondition`, or it is refused) and after every run (`invariant`), each stated once. `home` is the line that defines it.
+Something a person or agent does to an object type. `kind` is `change` (the default) or `view`. `object` is the object type it acts on; `reads` and `writes` name every field it touches as `ObjectType.field`. What each kind reads and writes is rule 3. An action that writes another type's fields names that type's system of record in `system`. `requires` says who may run it; `rules` are what holds before it runs (`precondition`, or it is refused) and after every run (`invariant`), each stated once. `home` is the line that defines it. `inputs` is a JSON Schema for its arguments (rule 3), the one home of them: an `api` or `tool` control's input schema is read from here, never written on the control. `module` names one of `modules`. `agent` says what an agent may do with it: `allowed` (the default), `propose` (an agent prepares it and a person applies it) or `never` (rule 15); a `person-only` rule in `rules` is its alias for `never`.
 
 ```json
 { "id": "cancelBooking", "object": "Booking", "home": "src/booking.ts#cancelBooking", "requires": ["the customer who made the booking"],
   "rules": [{ "id": "onlyConfirmed", "says": "Only a confirmed booking can be canceled.", "kind": "precondition" }],
   "reads": ["Booking.id", "Booking.status"], "writes": ["Booking.status", "Booking.canceledAt"] }
+{ "id": "registerCustomer", "object": "Customer", "home": "app:customer.ts#registerCustomer",
+  "inputs": { "type": "object", "additionalProperties": false, "properties": { "name": { "type": "string" }, "email": { "type": "string" } }, "required": ["name", "email"] },
+  "reads": [], "writes": ["Customer.id", "Customer.name", "Customer.email"] }
 { "id": "showBooking", "kind": "view", "object": "Booking", "home": "src/booking.ts#showBooking",
   "reads": ["Booking.id", "Booking.status"], "writes": [] }
 ```
@@ -91,7 +97,7 @@ A control, endpoint or agent tool, in the control registry that `controls.regist
 
 ```json
 { "id": "booking-cancel", "kind": "screen", "label": "Cancel booking", "surface": "/bookings", "object": "Booking",
-  "action": "cancelBooking", "requires": ["the customer who made the booking"], "writes": ["Booking.status", "Booking.canceledAt"] }
+  "action": "cancelBooking" }
 ```
 
 ## The site map

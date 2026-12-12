@@ -9,9 +9,9 @@ With /ground-ontology. Each control carries `data-agentic-control-id="<id>"` and
 
 ## Steps
 
-Outside `ontology-engineer`, hand steps 2 to 4 to it as /ground-ontology's Start says.
+Outside `ontology-engineer`, hand steps 2 and 3 to it as /ground-ontology's Start says; step 4 is run by it while it works and by the calling session before a review.
 
 1. To learn what a page offers, find its surface in the registry and return each control's `id`, label, action and `[data-agentic-control-id="<id>"]`.
-2. When an agent cannot do what a person can, add the missing attribute or entry; a `person-only` action gets no `api` or `tool` entry (rule 15).
-3. Before building or changing a control, find its object and action in the ontology; add the action if missing. Remove a deleted control's entry (rule 10).
-4. Check as /ground-ontology's `checks.md#keep-it-current` and, for controls, `#older-findings` say: `node ${CLAUDE_SKILL_DIR}/scripts/check-controls.mjs <repository folder>`; `--ontology` and `--registry` name files elsewhere. When every check passes, the caller commits and lands it with the code, and `ontology-review` judges it once per phase, both as /ground-ontology's Start says.
+2. Before building or changing a control, find its object and action in the ontology; add the action if missing. Remove a deleted control's entry (rule 10).
+3. When an agent cannot do what a person can, add the missing attribute or entry (rules 4 and 15).
+4. Check as /ground-ontology's `checks.md#keep-it-current` and, for controls, `#older-findings` say: `node ${CLAUDE_SKILL_DIR}/scripts/check-controls.mjs <repository folder>`; `--ontology` and `--registry` name files elsewhere. Report the command and its output; an error or nothing checked is not a pass. Outside `ontology-engineer`, on a fail hand it to `ontology-engineer` as /ground-ontology's Start says. A pass goes to the caller to land as /ground-ontology's Start says.

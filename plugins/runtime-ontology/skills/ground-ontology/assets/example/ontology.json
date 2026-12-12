@@ -77,6 +77,12 @@
       "home": "app:customer.ts#registerCustomer",
       "requires": ["anyone signing up"],
       "rules": [{ "id": "oneAccountPerEmail", "says": "No two customers share an email.", "kind": "invariant" }],
+      "inputs": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string" }, "email": { "type": "string" } },
+        "required": ["name", "email"]
+      },
       "reads": [],
       "writes": ["Customer.id", "Customer.name", "Customer.email"]
     },

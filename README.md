@@ -41,7 +41,7 @@ Rust rules, each with the first-party page it was read from, an engineer agent t
 
 ## Ontology
 
-A product's ontology in one file, `ontology.json`: its object types, fields, links and actions, each with its home in the code, and a control registry naming the action each screen control, endpoint and agent tool runs. Two skills hold the rules, an engineer agent builds it, a review agent judges it, and plain Node checks fail when the code and the ontology drift apart. See `plugins/runtime-ontology/README.md`.
+A product's ontology in one file, `ontology.json`: its object types, fields, links and actions, each with its home in the code, and a control registry naming the action each screen control, endpoint and agent tool runs. Each action carries its input schema, its module and whether an agent may run it, only propose it, or never run it. Two skills hold the rules, an engineer agent builds it, a review agent judges it, and plain Node checks fail when the code and the ontology drift apart. See `plugins/runtime-ontology/README.md`.
 
 ```
 /plugin install runtime-ontology@runtime

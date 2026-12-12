@@ -2,7 +2,8 @@
 // @ts-check
 // Checks a repository's controls with Node alone: every data-agentic-control-id its source carries is in its
 // control-registry.json, every registered screen control is in its source, and every entry names an object type and
-// an action on it that its ontology.json declares, reading and writing declared ObjectType.field names.
+// an action on it that its ontology.json declares, reading and writing declared ObjectType.field names, and every api
+// control's route is a string literal in its source.
 //
 //   node check-controls.mjs <repository folder> [--ontology <ontology.json>] [--registry <control-registry.json>] [--strict]
 //
@@ -15,7 +16,7 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  CONTROL_ATTRIBUTE, Code, InputError, SCHEMA_FILE, checkFamilies, checkRegistry, checkScreens, isRecord, ontologyView, readJson, readRegistry, realOrThrow, sourceIds, text,
+  CONTROL_ATTRIBUTE, Code, InputError, SCHEMA_FILE, checkFamilies, checkRegistry, checkRoutes, checkScreens, isRecord, ontologyView, readJson, readRegistry, realOrThrow, sourceIds, text,
 } from "../../ground-ontology/scripts/index.mjs";
 
 /** @typedef {{ rule: string, at: string, message: string }} Finding */
@@ -47,7 +48,9 @@ export function checkControls(options) {
   if (registry === null) return { findings, checked: { controls: 0, onScreens: 0, literal: 0, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 } };
   const { controls, carriers, families } = registry;
   checkRegistry(controls, ontologyView(onto), findings);
-  const onScreens = sourceIds(code, CONTROL_ATTRIBUTE, new Set([ontologyFile, registryFile]), carriers);
+  const skip = new Set([ontologyFile, registryFile]);
+  checkRoutes(controls, code, skip, findings);
+  const onScreens = sourceIds(code, CONTROL_ATTRIBUTE, skip, carriers);
   const credit = checkScreens(controls, onScreens, CONTROL_ATTRIBUTE, findings, { strict: options.strict === true, families: checkFamilies(controls, families, onScreens, code, findings) });
   return { findings, checked: { controls: controls.length, onScreens: onScreens.ids.size, ...credit } };
 }

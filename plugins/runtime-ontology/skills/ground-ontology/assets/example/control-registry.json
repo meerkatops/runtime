@@ -7,10 +7,7 @@
       "label": "Book this room",
       "surface": "/rooms/:roomId",
       "object": "Booking",
-      "action": "createBooking",
-      "requires": ["a signed-in customer"],
-      "reads": ["Room.capacity"],
-      "writes": ["Booking.startsAt", "Booking.endsAt", "Booking.guestCount"]
+      "action": "createBooking"
     },
     {
       "id": "booking-cancel",
@@ -18,10 +15,7 @@
       "label": "Cancel booking",
       "surface": "/bookings",
       "object": "Booking",
-      "action": "cancelBooking",
-      "requires": ["the customer who made the booking"],
-      "reads": ["Booking.status"],
-      "writes": ["Booking.status", "Booking.canceledAt"]
+      "action": "cancelBooking"
     },
     {
       "id": "customer-register",
@@ -29,9 +23,7 @@
       "label": "Create account",
       "surface": "/sign-up",
       "object": "Customer",
-      "action": "registerCustomer",
-      "requires": ["anyone signing up"],
-      "writes": ["Customer.name", "Customer.email"]
+      "action": "registerCustomer"
     }
   ]
 }

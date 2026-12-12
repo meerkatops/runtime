@@ -1,5 +1,15 @@
 # Migration notes
 
+## Inputs, modules, agent, Sourced and formats (0.5.0)
+
+- New, optional, on an action: `inputs` (its arguments, a strict JSON Schema object), `module` (one of a new top-level `modules` list) and `agent` (`allowed`, the default, `propose` or `never`). The `person-only` precondition still works and reads as `agent: "never"`.
+- New, optional, on a field: `pattern` and `example`; the exists check refuses an example its pattern does not match.
+- The starter adds the interface `Sourced` (`origin`: `real` or `synthetic`); rule 17 says which types implement it.
+- Rule 15 widens: erasing or deleting and approving or granting access join spending as `agent: "never"`.
+- Breaking: an `api` or `tool` control whose action has no `inputs` fails, and a control's `requires`, `reads` or `writes` that differs from its action's fails. Fix: add the action's `inputs`; delete the copied lists from each control, or make them equal the action's.
+- New: an `api` control whose surface is a path fails when no code file holds that path as a string literal; give a prefixed or built route a route constant.
+- Warning period: none.
+
 ## Candidates fail in CI (0.4.1)
 
 - New: `check.mjs --settle` fails on any drift candidate; `checks.md` puts it in the CI command. Without the flag a candidate still exits 0.

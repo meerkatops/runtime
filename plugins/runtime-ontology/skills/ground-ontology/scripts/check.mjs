@@ -17,7 +17,7 @@ import { existsTest } from "./ontology-exists.mjs";
 import { InputError, isRecord, readCapped, readJson, realOrThrow, records, text, validate } from "./ontology-input.mjs";
 
 const SCHEMA_FILE = join(import.meta.dirname, "..", "assets", "ontology.schema.json");
-const RECORD_PATH = /^\/(owners|objects|interfaces|links|actions|patterns|implementations)\/(\d+)/;
+const RECORD_PATH = /^\/(owners|objects|interfaces|links|modules|actions|patterns|implementations)\/(\d+)/;
 
 /** @typedef {import("./ontology-input.mjs").Finding} Finding */
 /** @typedef {import("./ontology-input.mjs").Json} Json */

@@ -32,8 +32,9 @@ test("an api or tool control for a person-only action fails, and its screen cont
     const registry = join(dir, "control-registry.json");
     const entry = JSON.parse(readFileSync(registry, "utf8")).controls.find((c) => c.id === "note-rename");
     edit(registry, '"controls": [', '"controls": [' + JSON.stringify({ ...entry, id: "note-rename-tool", kind: "tool", surface: "rename_note" }) + ",");
-    const messages = checkControls({ folder: dir }).findings.filter((f) => f.rule === "person-only").map((f) => f.message);
-    assert.deepEqual(messages, ["control note-rename-tool is a tool control for renameNote, which is person-only: an agent surface must leave it out (rule 15)"]);
+    const findings = checkControls({ folder: dir }).findings;
+    assert.deepEqual(findings.filter((f) => f.rule === "person-only").map((f) => f.message), ["control note-rename-tool is a tool control for renameNote, which is person-only: an agent surface must leave it out (rule 15)"]);
+    assert.deepEqual(findings.filter((f) => f.rule === "inputs"), [], "a person-only action is not told to add inputs");
   });
 });
 
@@ -413,5 +414,36 @@ test("a screen in a language whose comments the check cannot blank is not read, 
   const source = '// ElevatedButton(key: Key("cmt-dart"), data-agentic-control-id="cmt-dart")';
   withProduct({ controls: [entry("cmt-dart")], files: { "screens.tsx": "", "screen.dart": source } }, (dir) => {
     assert.deepEqual(messagesOf(dir), ['registered control cmt-dart is on no screen: no data-agentic-control-id="cmt-dart" under the code root']);
+  });
+});
+
+test("a tool control whose action declares no inputs fails; with closed inputs it passes", () => {
+  withCopy(FIXTURE, (dir) => {
+    const registry = join(dir, "control-registry.json");
+    edit(registry, '"controls": [', '"controls": [{ "id": "note-rename-tool", "kind": "tool", "label": "Rename", "surface": "rename_note", "object": "Note", "action": "renameNote" },');
+    const inputs = () => checkControls({ folder: dir }).findings.filter((f) => f.rule === "inputs").map((f) => f.message);
+    assert.deepEqual(inputs(), ["control note-rename-tool is a tool control for renameNote, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)"]);
+    edit(join(dir, "ontology.json"), '{ "id": "renameNote", "object": "Note", ', '{ "id": "renameNote", "object": "Note", "inputs": { "type": "object", "additionalProperties": false, "properties": { "title": { "type": "string" } } }, ');
+    assert.deepEqual(inputs(), []);
+  });
+});
+
+test("a control's reads that differ from its action's fail, naming the control, the side and the difference", () => {
+  withCopy(FIXTURE, (dir) => {
+    edit(join(dir, "control-registry.json"), '"reads": ["Note.id"], "writes": ["Note.title"]', '"reads": ["Note.id", "Note.pinned"], "writes": ["Note.title"]');
+    assert.deepEqual(checkControls({ folder: dir }).findings.filter((f) => f.rule === "copy").map((f) => f.message), [
+      "control note-rename's reads differ from its action renameNote's: it adds Note.pinned; leave reads out and a reader takes them from the action (rule 4)",
+    ]);
+  });
+});
+
+test("an api control's route is held to a string literal in the source", () => {
+  withCopy(FIXTURE, (dir) => {
+    edit(join(dir, "ontology.json"), '{ "id": "pinNote", "object": "Note", ', '{ "id": "pinNote", "object": "Note", "inputs": { "type": "object", "additionalProperties": false }, ');
+    edit(join(dir, "control-registry.json"), '"controls": [', '"controls": [{ "id": "note-pin-api", "kind": "api", "label": "Pin", "surface": "POST /api/notes/pin", "object": "Note", "action": "pinNote" },');
+    const routes = () => checkControls({ folder: dir }).findings.filter((f) => f.message.startsWith("api control")).map((f) => f.message);
+    assert.deepEqual(routes(), [`api control note-pin-api's route /api/notes/pin is in no code file: no string literal "/api/notes/pin" under the code root`]);
+    writeFileSync(join(dir, "src", "routes.ts"), "export const PIN = '/api/notes/pin';\n");
+    assert.deepEqual(routes(), []);
   });
 });
