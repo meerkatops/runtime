@@ -1,7 +1,7 @@
 {
   "name": "runtime-ontology",
   "displayName": "Runtime ontology",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "An ontology of a product's objects, fields, links and actions, each with its home in the code, and checks that fail when the code and the ontology drift apart",
   "author": {
     "name": "Meerkat Holdings LLC"

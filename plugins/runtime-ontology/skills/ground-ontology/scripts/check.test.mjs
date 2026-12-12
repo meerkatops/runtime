@@ -56,10 +56,12 @@ test("the seeded copy fails, naming each defect", () => {
     /^two-owners: object types Room and Booking both store records at bookings/,
     /^storage: Booking's storage at bookings names bookingRef as its key, which is not a declared field of Booking/,
     /^storage: Booking's storage at bookings is erased under bookedFor, which is not a declared link/,
+    // A control's writes that differ from its action's.
+    /^copy: control customer-register's writes differ from its action registerCustomer's: it adds Customer.name, Customer.email; leave writes out/,
   ]) {
     assert.ok(messages.some((m) => expected.test(m)), `${expected} in\n${messages.join("\n")}`);
   }
-  assert.equal(findings.length, 30);
+  assert.equal(findings.length, 31);
   for (const rule of ["view-writes", "view-reads", "change-writes", "symbol"]) assert.equal(findings.filter((f) => f.rule === rule).length, 1, rule);
 });
 
@@ -112,8 +114,174 @@ test("an api or tool control is not held to a screen", () => {
   withCopy(EXAMPLE, (dir) => {
     edit(join(dir, "src", "screens.tsx"), 'data-agentic-control-id="customer-register" ', "");
     assert.equal(checkOntology(dir).findings.length, 1);
-    edit(join(dir, "control-registry.json"), '"id": "customer-register",\n      "kind": "screen"', '"id": "customer-register",\n      "kind": "api"');
+    edit(join(dir, "control-registry.json"), '"id": "customer-register",\n      "kind": "screen"', '"id": "customer-register",\n      "kind": "tool"');
     assert.deepEqual(checkOntology(dir).findings, []);
+  });
+});
+
+/** Turns the example's customer-register into an api control on a route. @param {string} dir @param {string} surface */
+const asApi = (dir, surface) => edit(join(dir, "control-registry.json"), '"kind": "screen",\n      "label": "Create account",\n      "surface": "/sign-up"', `"kind": "api",\n      "label": "Create account",\n      "surface": "${surface}"`);
+
+test("an api control's route must be a string literal in the code, with or without its method", () => {
+  withCopy(EXAMPLE, (dir) => {
+    edit(join(dir, "src", "screens.tsx"), 'data-agentic-control-id="customer-register" ', "");
+    asApi(dir, "POST /api/customers");
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), [
+      `api control customer-register's route /api/customers is in no code file: no string literal "/api/customers" under the code root`,
+    ]);
+    writeFileSync(join(dir, "src", "routes.ts"), 'export const CUSTOMERS = "/api/customers";\n');
+    assert.deepEqual(checkOntology(dir).findings, []);
+  });
+});
+
+test("an api route only a comment or a test names is in no code file", () => {
+  withCopy(EXAMPLE, (dir) => {
+    edit(join(dir, "src", "screens.tsx"), 'data-agentic-control-id="customer-register" ', "");
+    asApi(dir, "/api/customers");
+    writeFileSync(join(dir, "src", "routes.ts"), '// "/api/customers"\nexport {};\n');
+    writeFileSync(join(dir, "src", "routes.test.ts"), 'fetch("/api/customers");\n');
+    assert.equal(checkOntology(dir).findings.filter((f) => f.message.includes("is in no code file")).length, 1);
+  });
+});
+
+test("an api or tool control whose action declares no inputs fails; with inputs it passes", () => {
+  withCopy(EXAMPLE, (dir) => {
+    edit(join(dir, "control-registry.json"), '"id": "booking-cancel",\n      "kind": "screen"', '"id": "booking-cancel",\n      "kind": "tool"');
+    edit(join(dir, "src", "screens.tsx"), 'data-agentic-control-id="booking-cancel"', "");
+    assert.deepEqual(checkOntology(dir).findings.map((f) => `${f.rule}: ${f.message}`), [
+      "inputs: control booking-cancel is a tool control for cancelBooking, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)",
+    ]);
+    edit(join(dir, "ontology.json"), '"reads": ["Booking.id", "Booking.status"],\n      "writes": ["Booking.status", "Booking.canceledAt"]', '"inputs": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string" } }, "required": ["id"] },\n      "reads": ["Booking.id", "Booking.status"],\n      "writes": ["Booking.status", "Booking.canceledAt"]');
+    assert.deepEqual(checkOntology(dir).findings, []);
+  });
+});
+
+/** Replaces registerCustomer's inputs in a copy of the example. @param {string} dir @param {string} inputs */
+const withInputs = (dir, inputs) => {
+  const file = join(dir, "ontology.json");
+  const onto = JSON.parse(readFileSync(file, "utf8"));
+  onto.actions[0].inputs = JSON.parse(inputs);
+  writeFileSync(file, JSON.stringify(onto, null, 2));
+};
+
+test("loose inputs fail: not an object, open to other properties, an untyped property, a required name that is no property", () => {
+  withCopy(EXAMPLE, (dir) => {
+    withInputs(dir, '{ "type": "array", "additionalProperties": true, "properties": { "name": { "description": "a name" }, "tags": { "enum": ["a"] } }, "required": ["nick", "constructor"] }');
+    assert.deepEqual(checkOntology(dir).findings.map((f) => `${f.rule}: ${f.message}`), [
+      `inputs: action registerCustomer's inputs are not type "object"; an action's arguments are one object (rule 3)`,
+      "inputs: action registerCustomer's inputs do not set additionalProperties to false; an argument nobody declared is refused (rule 3)",
+      "inputs: action registerCustomer's inputs leave the property name untyped; give it a type, enum, const or $ref (rule 3)",
+      "inputs: action registerCustomer's inputs require nick, which is not one of their properties (rule 3)",
+      "inputs: action registerCustomer's inputs require constructor, which is not one of their properties (rule 3)",
+    ]);
+  });
+});
+
+test("inputs missing type or additionalProperties fail the shape", () => {
+  withCopy(EXAMPLE, (dir) => {
+    withInputs(dir, '{ "properties": {} }');
+    const shapes = checkOntology(dir).findings.filter((f) => f.rule === "shape").map((f) => f.message);
+    assert.equal(shapes.length, 2, shapes.join("\n"));
+  });
+});
+
+test("once modules are declared every action names one of them; with none declared, naming one fails", () => {
+  withCopy(EXAMPLE, (dir) => {
+    const file = join(dir, "ontology.json");
+    const onto = JSON.parse(readFileSync(file, "utf8"));
+    onto.modules = [];
+    writeFileSync(file, JSON.stringify(onto, null, 2));
+    assert.deepEqual(checkOntology(dir).findings, [], "an empty modules list declares none");
+    onto.actions[0].module = "accounts";
+    writeFileSync(file, JSON.stringify(onto, null, 2));
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), [`action registerCustomer names the module "accounts", which is not a declared module (rule 3)`]);
+    onto.modules = [{ id: "accounts", description: "Sign-up and sign-in." }, { id: "bookings" }];
+    writeFileSync(file, JSON.stringify(onto, null, 2));
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), ["createBooking", "cancelBooking", "showBooking"].map((id) => `action ${id} names no module; the ontology declares modules, so every action names one (rule 3)`));
+    for (const action of onto.actions.slice(1)) action.module = "bookings";
+    writeFileSync(file, JSON.stringify(onto, null, 2));
+    assert.deepEqual(checkOntology(dir).findings, []);
+  });
+});
+
+test("a tool control for an action with agent never fails in the exists check too, by the field or its rule alias; propose passes", () => {
+  withCopy(EXAMPLE, (dir) => {
+    edit(join(dir, "src", "screens.tsx"), 'data-agentic-control-id="customer-register" ', "");
+    edit(join(dir, "control-registry.json"), '"id": "customer-register",\n      "kind": "screen"', '"id": "customer-register",\n      "kind": "tool"');
+    const file = join(dir, "ontology.json");
+    const onto = JSON.parse(readFileSync(file, "utf8"));
+    const save = () => writeFileSync(file, JSON.stringify(onto, null, 2));
+    const messages = () => checkOntology(dir).findings.map((f) => `${f.rule}: ${f.message}`);
+    onto.actions[0].agent = "never";
+    save();
+    assert.deepEqual(messages(), ["person-only: control customer-register is a tool control for registerCustomer, which is person-only: an agent surface must leave it out (rule 15)"]);
+    onto.actions[0].agent = "propose";
+    save();
+    assert.deepEqual(messages(), []);
+    delete onto.actions[0].agent;
+    onto.actions[0].rules.push({ id: "person-only", kind: "precondition", says: "Only the signed-in person runs this, never an agent." });
+    save();
+    assert.deepEqual(messages(), ["person-only: control customer-register is a tool control for registerCustomer, which is person-only: an agent surface must leave it out (rule 15)"]);
+    onto.actions[0].agent = "allowed";
+    save();
+    assert.deepEqual(messages(), [
+      `agent: action registerCustomer carries the person-only rule, which means agent "never", but says agent "allowed"; one of them is wrong (rule 15)`,
+      "person-only: control customer-register is a tool control for registerCustomer, which is person-only: an agent surface must leave it out (rule 15)",
+    ]);
+    onto.actions[0].agent = "sometimes";
+    save();
+    assert.ok(messages().some((m) => m.startsWith("shape: ") && m.includes("not one of allowed, propose, never")), messages().join("\n"));
+  });
+});
+
+test("a control's requires, reads and writes equal its action's as sets, order ignored; a difference names the side and what differs", () => {
+  withCopy(EXAMPLE, (dir) => {
+    edit(join(dir, "control-registry.json"), '"action": "cancelBooking"', '"action": "cancelBooking",\n      "requires": ["the customer who made the booking"],\n      "reads": ["Booking.status", "Booking.id"],\n      "writes": ["Booking.status"]');
+    assert.deepEqual(checkOntology(dir).findings.map((f) => `${f.rule} ${f.at}: ${f.message}`), [
+      "copy registry/controls/1/writes: control booking-cancel's writes differ from its action cancelBooking's: it lacks Booking.canceledAt; leave writes out and a reader takes them from the action (rule 4)",
+    ]);
+    edit(join(dir, "control-registry.json"), '"writes": ["Booking.status"]', '"writes": ["Booking.canceledAt", "Booking.status"]');
+    assert.deepEqual(checkOntology(dir).findings, []);
+  });
+});
+
+/** Sets a field of the example in a copy. @param {string} dir @param {(onto: any) => void} change */
+const changeOntology = (dir, change) => {
+  const file = join(dir, "ontology.json");
+  const onto = JSON.parse(readFileSync(file, "utf8"));
+  change(onto);
+  writeFileSync(file, JSON.stringify(onto, null, 2));
+};
+
+test("a field's pattern must compile and its example match it; an example with no pattern passes", () => {
+  withCopy(EXAMPLE, (dir) => {
+    const email = (/** @type {any} */ onto) => onto.objects[0].fields[2];
+    changeOntology(dir, (onto) => Object.assign(email(onto), { example: "ann@example.com" }));
+    assert.deepEqual(checkOntology(dir).findings, []);
+    changeOntology(dir, (onto) => Object.assign(email(onto), { pattern: "^[^@\\s]+@[^@\\s]+$" }));
+    assert.deepEqual(checkOntology(dir).findings, []);
+    changeOntology(dir, (onto) => Object.assign(email(onto), { example: "ann at example.com" }));
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), ["field Customer.email's example \"ann at example.com\" does not match its pattern ^[^@\\s]+@[^@\\s]+$"]);
+    changeOntology(dir, (onto) => Object.assign(email(onto), { pattern: "^[a-z" }));
+    const messages = checkOntology(dir).findings.map((f) => `${f.rule}: ${f.message}`);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0] ?? "", /^format: field Customer.email's pattern \^\[a-z does not compile: /);
+  });
+});
+
+test("an interface Sourced holds origin as an enum of exactly real and synthetic, and the starter's does", () => {
+  const starter = JSON.parse(readFileSync(join(ASSETS, "starter", "ontology.json"), "utf8"));
+  assert.deepEqual(starter.interfaces.find((i) => i.id === "Sourced").fields, [{ name: "origin", type: "enum", values: ["real", "synthetic"], description: starter.interfaces[0].fields[0].description }]);
+  withCopy(EXAMPLE, (dir) => {
+    const sourced = (/** @type {object[]} */ fields) => changeOntology(dir, (onto) => { onto.interfaces[1] = { id: "Sourced", description: "A record that is real or generated.", fields }; });
+    sourced([{ name: "origin", type: "enum", values: ["synthetic", "real"] }]);
+    assert.deepEqual(checkOntology(dir).findings, []);
+    sourced([{ name: "origin", type: "enum", values: ["real", "synthetic", "demo"] }]);
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), ["interface Sourced's field origin lists real, synthetic, demo; it is an enum of exactly real and synthetic (rule 17)"]);
+    sourced([{ name: "origin", type: "string" }]);
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), ["interface Sourced's field origin is of type string; it is an enum of exactly real and synthetic (rule 17)"]);
+    sourced([{ name: "source", type: "string" }]);
+    assert.deepEqual(checkOntology(dir).findings.map((f) => f.message), ["interface Sourced declares no field origin; origin is an enum of exactly real and synthetic (rule 17)"]);
   });
 });
 

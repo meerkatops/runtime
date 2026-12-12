@@ -13,7 +13,8 @@ import { callArguments, valueLiterals, valueText } from "./ontology-values.mjs";
  * @typedef {object} OntologyView what a control is held to
  * @property {Map<string, Set<string>>} fieldsOf each object type's declared fields
  * @property {Map<string, string>} actionObject each action's object type
- * @property {Set<string>} [personOnly] the actions whose rules carry person-only (rule 15)
+ * @property {Set<string>} [personOnly] the actions an agent may never run: agent "never", or its alias the person-only rule (rule 15)
+ * @property {Map<string, Json>} [actions] each action's record, for what a control copies from it and needs of it
  */
 
 /**
@@ -72,18 +73,42 @@ export function readRegistry(file, defs, out) {
  */
 export function ontologyView(onto) {
   /** @type {OntologyView} */
-  const view = { fieldsOf: new Map(), actionObject: new Map(), personOnly: new Set() };
+  const view = { fieldsOf: new Map(), actionObject: new Map(), personOnly: new Set(), actions: new Map() };
   for (const object of records(onto.objects)) view.fieldsOf.set(text(object, "id"), new Set(records(object.fields).map((f) => text(f, "name"))));
   for (const action of records(onto.actions)) {
     view.actionObject.set(text(action, "id"), text(action, "object"));
-    if (records(action.rules).some((r) => text(r, "id") === "person-only")) view.personOnly?.add(text(action, "id"));
+    if (view.actions?.has(text(action, "id")) === false) view.actions.set(text(action, "id"), action);
+    if (isPersonOnly(action)) view.personOnly?.add(text(action, "id"));
   }
   return view;
 }
 
+/** @param {Json} action @returns {boolean} it carries the rule person-only, the alias of agent "never" */
+export const hasPersonOnlyRule = (action) => records(action.rules).some((r) => text(r, "id") === "person-only");
+
+/** @param {Json} action @returns {boolean} an agent may never run it: agent "never", or its alias the person-only rule (rule 15) */
+export const isPersonOnly = (action) => text(action, "agent") === "never" || hasPersonOnlyRule(action);
+
+/**
+ * A control's requires, reads and writes copy its action's: each one given must equal the action's as a set.
+ * @param {Json} control @param {Json} action @param {string} at @param {Finding[]} out
+ */
+function checkCopies(control, action, at, out) {
+  for (const side of ["requires", "reads", "writes"]) {
+    if (!Array.isArray(control[side])) continue;
+    const [mine, theirs] = [new Set(strings(control[side])), new Set(strings(action[side]))];
+    const extra = [...mine].filter((x) => !theirs.has(x));
+    const missing = [...theirs].filter((x) => !mine.has(x));
+    if (extra.length === 0 && missing.length === 0) continue;
+    const diff = [extra.length > 0 ? `adds ${extra.join(", ")}` : "", missing.length > 0 ? `lacks ${missing.join(", ")}` : ""].filter(Boolean).join(" and ");
+    out.push({ rule: "copy", at: `${at}/${side}`, message: `control ${text(control, "id")}'s ${side} differ from its action ${text(action, "id")}'s: it ${diff}; leave ${side} out and a reader takes them from the action (rule 4)` });
+  }
+}
+
 /**
  * Every control has one record, names a declared object type and an action on it, and reads and writes declared
- * ObjectType.field names.
+ * ObjectType.field names; an api or tool control's action declares its inputs, and a control's requires, reads and
+ * writes, when given, equal its action's.
  * @param {Json[]} controls @param {OntologyView} view @param {Finding[]} out
  */
 export function checkRegistry(controls, view, out) {
@@ -100,9 +125,14 @@ export function checkRegistry(controls, view, out) {
     if (actsOn === undefined) out.push({ rule: "control", at: `${at}/action`, message: `control ${id} runs "${action}", which is not a declared action` });
     else if (actsOn !== object) out.push({ rule: "control", at: `${at}/action`, message: `control ${id} is registered against ${object}, but its action ${action} acts on ${actsOn}` });
     const kind = text(control, "kind");
+    const record = view.actions?.get(action);
     if ((kind === "api" || kind === "tool") && view.personOnly?.has(action) === true) {
       out.push({ rule: "person-only", at: `${at}/kind`, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which is person-only: an agent surface must leave it out (rule 15)` });
     }
+    if ((kind === "api" || kind === "tool") && record !== undefined && view.personOnly?.has(action) !== true && !isRecord(record.inputs)) {
+      out.push({ rule: "inputs", at: `${at}/kind`, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)` });
+    }
+    if (record !== undefined) checkCopies(control, record, at, out);
     for (const side of ["reads", "writes"]) {
       for (const ref of strings(control[side])) {
         const [type = "", field = "", extra] = ref.split(".");
@@ -297,6 +327,30 @@ export function checkScreens(controls, found, attribute, out, options = {}) {
     }
   }
   return credit;
+}
+
+/** An api control's surface that names a route: a path, after an optional method (`/api/x`, `POST /api/x`). */
+const ROUTE_SURFACE = /^(?:[A-Z]+\s+)?(\/\S*)$/;
+
+/**
+ * Every api control whose surface names a route has that route as a string literal in some code file under the code
+ * root, read by the walk the screen check uses (comments blanked, tests skipped).
+ * @param {Json[]} controls @param {Code} code @param {Set<string>} skip files not to scan @param {Finding[]} out
+ */
+export function checkRoutes(controls, code, skip, out) {
+  const routes = controls.map((c, i) => ({ i, id: text(c, "id"), route: text(c, "kind") === "api" ? ROUTE_SURFACE.exec(text(c, "surface"))?.[1] ?? "" : "" })).filter((r) => r.route !== "");
+  if (routes.length === 0) return;
+  const unseen = new Set(routes.map((r) => r.route));
+  for (const file of code.files()) {
+    const shown = code.show(file);
+    if (unseen.size === 0) break;
+    if (skip.has(file) || !isScreenCode(shown) || TEST_CODE.test(shown)) continue;
+    const body = (code.source(file) ?? []).join("\n");
+    for (const route of unseen) if (['"', "'", "`"].some((q) => body.includes(`${q}${route}${q}`))) unseen.delete(route);
+  }
+  for (const { i, id, route } of routes) {
+    if (unseen.has(route)) out.push({ rule: "control", at: `registry/controls/${i}/surface`, message: `api control ${id}'s route ${route} is in no code file: no string literal "${route}" under the code root` });
+  }
 }
 
 /**

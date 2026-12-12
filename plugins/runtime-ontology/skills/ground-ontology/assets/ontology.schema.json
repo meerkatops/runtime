@@ -77,6 +77,13 @@
         "$ref": "#/$defs/link"
       }
     },
+    "modules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/module"
+      },
+      "description": "The code's modules, each named once; when the ontology declares them, every action names its module."
+    },
     "actions": {
       "type": "array",
       "items": {
@@ -204,6 +211,15 @@
         "unique": {
           "type": "boolean",
           "description": "No two objects of the type hold the same value (OWL 2 HasKey)."
+        },
+        "pattern": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "A regular expression (JavaScript, u flag) every real value matches; the check compiles it."
+        },
+        "example": {
+          "type": "string",
+          "description": "One real-format value; when pattern is given, the check requires the example to match it."
         }
       }
     },
@@ -398,6 +414,44 @@
           "items": {
             "$ref": "#/$defs/actionRule"
           }
+        },
+        "agent": {
+          "type": "string",
+          "enum": [
+            "allowed",
+            "propose",
+            "never"
+          ],
+          "default": "allowed",
+          "description": "What an agent may do with it: allowed (the default) runs it directly; propose prepares it and a person applies it; never leaves it to the person alone (rule 15), as a rule with id person-only also says."
+        },
+        "module": {
+          "$ref": "#/$defs/id",
+          "description": "The module it belongs to, one of modules; required on every action once the ontology declares modules."
+        },
+        "inputs": {
+          "type": "object",
+          "required": [
+            "type",
+            "additionalProperties"
+          ],
+          "description": "A JSON Schema for the action's arguments: type object, additionalProperties false, every property typed (type, enum, const or $ref). The one home of its arguments; an api or tool control's input schema is read from here."
+        }
+      }
+    },
+    "module": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
         }
       }
     },
@@ -517,21 +571,22 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Leave it out; a reader takes it from the action. When given, it equals the action's requires."
         },
         "reads": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Fields it reads, as ObjectType.field."
+          "description": "Leave it out; a reader takes it from the action. When given, it equals the action's reads, as ObjectType.field."
         },
         "writes": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Fields it writes, as ObjectType.field."
+          "description": "Leave it out; a reader takes it from the action. When given, it equals the action's writes, as ObjectType.field."
         },
         "family": {
           "$ref": "#/$defs/id",

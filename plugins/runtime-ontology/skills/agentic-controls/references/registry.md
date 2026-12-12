@@ -15,10 +15,11 @@ Each product has one control registry: the file the ontology's `controls.registr
 - `label`: what it does, in the words a person sees. The label is public copy: it names no internal tool, codename or event.
 - `surface`: the screen or route it is on, or the endpoint's path or the tool's name.
 - `object` and `action`: the ontology's object type and the action on it that the control runs. Each runs one action (/ground-ontology rule 4).
-- `requires`: who may use it, taken from the action's `requires` in the ontology, never written fresh.
-- `reads` and `writes`: the fields it reads and changes, as the ontology's `ObjectType.field`.
+- `requires`, `reads` and `writes`: leave them out; a reader takes them from the action. When one is given, the check holds it equal to the action's as a set, order ignored (/ground-ontology rule 4).
 
-These fields are the ones a site map producer reads (`id`, `label`, `surface`, `requires`, `reads`, `writes`); add fields, rename none.
+An `api` or `tool` control's arguments are its action's `inputs` in `ontology.json`, never fields on the control. The fields above are the whole of a control: the schema's `control` refuses any other, so a new field is a schema change. A site map producer reads `id`, `label` and `surface`, and `requires`, `reads` and `writes` from the action when the control leaves them out.
+
+An `api` control whose `surface` is a path (`/api/x`, or with its method, `POST /api/x`) is held to the code: the check looks for that path as a string literal in a code file under the code root (comments blanked, tests skipped) and reports the control when no file has it. A route built from pieces, mounted under a prefix, or defined only by a file's place (a Next.js `route.ts`) is not a literal the check can find; give it one, such as a route constant.
 
 ## On the screen
 
