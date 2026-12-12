@@ -1,0 +1,772 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ontology.schema.json",
+  "title": "Product ontology",
+  "description": "A product's ontology: its object types and the interfaces they implement, the links between them, the actions that change them, who owns each, the system of record that writes each, the patterns its code follows and the controls (screen, API and agent tool) that run each action. Every home is path#symbol (preferred) or path:line relative to codeRoot, or root:path#symbol or root:path:line relative to a named root.",
+  "type": "object",
+  "required": [
+    "ontologyVersion",
+    "product",
+    "codeRoot",
+    "owners",
+    "objects",
+    "links",
+    "actions",
+    "patterns",
+    "implementations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "ontologyVersion": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "product": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The product this ontology is the root of."
+    },
+    "description": {
+      "type": "string"
+    },
+    "codeRoot": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The folder every home is relative to, itself relative to this file."
+    },
+    "roots": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "description": "Named code roots beside codeRoot, each a folder relative to this file; a home root:path#symbol or root:path:line is read under the root it names."
+    },
+    "controls": {
+      "$ref": "#/$defs/controls"
+    },
+    "owners": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/owner"
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/objectType"
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interface"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pattern"
+      }
+    },
+    "implementations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/implementation"
+      }
+    },
+    "ignored": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ignored"
+      },
+      "description": "Files and types the drift check stops offering as candidates, each with its reason."
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z_$][A-Za-z0-9_$-]*$"
+    },
+    "controlId": {
+      "type": "string",
+      "pattern": "^[A-Za-z_$][A-Za-z0-9_$-]*(\\.[A-Za-z0-9_$-]+)*$",
+      "description": "A control's id: an id, or ids joined by single dots as segment separators (rail.toggle); no leading, trailing or doubled dot."
+    },
+    "home": {
+      "type": "string",
+      "pattern": "^([A-Za-z_$][A-Za-z0-9_$-]*:)?[^:#]+(:[1-9][0-9]*|#[A-Za-z_$][A-Za-z0-9_$.]*)$",
+      "description": "path#symbol (preferred) or path:line relative to codeRoot, or root:path#symbol or root:path:line relative to a root named in roots. A symbol home is found wherever the symbol moves in its file; path:line is for code with no symbol."
+    },
+    "fieldRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*\\.[A-Za-z_$][A-Za-z0-9_$]*$",
+      "description": "ObjectType.field"
+    },
+    "owner": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "contact": {
+          "type": "string"
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "id",
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "date",
+            "datetime",
+            "enum",
+            "reference"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "Other names people use for this field (SKOS altLabel)."
+        },
+        "sameAs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/uri"
+          },
+          "description": "Pages that define the same property elsewhere, such as schema.org."
+        },
+        "derivedFrom": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          },
+          "minItems": 1,
+          "description": "The fields its value is computed from (PROV-O wasDerivedFrom)."
+        },
+        "unique": {
+          "type": "boolean",
+          "description": "No two objects of the type hold the same value (OWL 2 HasKey)."
+        }
+      }
+    },
+    "objectType": {
+      "type": "object",
+      "required": [
+        "id",
+        "description",
+        "owner",
+        "home",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "symbol": {
+          "$ref": "#/$defs/id",
+          "description": "The name the code uses, when it differs from id."
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "Other names people use for this object type (SKOS altLabel); each names this type only."
+        },
+        "sameAs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/uri"
+          },
+          "description": "Pages that define the same class elsewhere, such as schema.org."
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "owner": {
+          "$ref": "#/$defs/id"
+        },
+        "systemOfRecord": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The one system that writes this type's records; owner stays the team or role."
+        },
+        "home": {
+          "$ref": "#/$defs/home"
+        },
+        "storage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/storage"
+          },
+          "minItems": 1,
+          "description": "Each place the code stores this type's records: a table, a bucket prefix or another store, with its key, the fields that scope it to a tenant and an owner person, the link it is erased under and its retention."
+        },
+        "implements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "Interfaces this type implements; it declares each interface's fields."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to",
+        "cardinality"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "cardinality": {
+          "type": "string",
+          "enum": [
+            "one-to-one",
+            "one-to-many",
+            "many-to-one",
+            "many-to-many"
+          ]
+        },
+        "via": {
+          "$ref": "#/$defs/fieldRef",
+          "description": "The field that holds the link."
+        },
+        "description": {
+          "type": "string"
+        },
+        "inverse": {
+          "$ref": "#/$defs/id",
+          "description": "The link's name read from the to side (OWL 2 inverseOf)."
+        },
+        "backedBy": {
+          "type": "string",
+          "enum": [
+            "foreign-key",
+            "join-table",
+            "object"
+          ],
+          "description": "What holds the link: a foreign key (named in via), a join table, or an object type of its own."
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "id",
+        "object",
+        "description",
+        "home",
+        "reads",
+        "writes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "symbol": {
+          "$ref": "#/$defs/id",
+          "description": "The name the code uses, when it differs from id."
+        },
+        "object": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "change",
+            "view"
+          ],
+          "default": "change",
+          "description": "change (the default) writes at least one field; view, such as opening a row or copying, reads at least one field and writes none."
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "home": {
+          "$ref": "#/$defs/home"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          }
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          },
+          "description": "At least one for a change action; none for a view action. The check holds each kind to it."
+        },
+        "system": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The system of record it writes through, when it writes another type's fields."
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "Who may run it: the roles or states a person or agent needs first."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/actionRule"
+          }
+        }
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "required": [
+        "id",
+        "rule"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "required": [
+        "pattern",
+        "subject",
+        "status",
+        "home"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "$ref": "#/$defs/id"
+        },
+        "subject": {
+          "$ref": "#/$defs/id",
+          "description": "The object type or action that implements the pattern."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "conformant",
+            "deviation",
+            "candidate"
+          ]
+        },
+        "home": {
+          "$ref": "#/$defs/home"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Required when status is deviation."
+        }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "required": [
+        "registry"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "registry": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The control registry, relative to this file."
+        },
+        "attribute": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The markup attribute that carries a control's id on a screen."
+        }
+      }
+    },
+    "control": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "surface",
+        "object",
+        "action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/controlId"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "screen",
+            "api",
+            "tool"
+          ],
+          "description": "Where it runs: a screen control (the default), an API endpoint or an agent tool."
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "The screen or route the control is on."
+        },
+        "object": {
+          "$ref": "#/$defs/id"
+        },
+        "action": {
+          "$ref": "#/$defs/id"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fields it reads, as ObjectType.field."
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fields it writes, as ObjectType.field."
+        },
+        "family": {
+          "$ref": "#/$defs/id",
+          "description": "The family this control is a member of. Its id must fit the family's template."
+        }
+      }
+    },
+    "controlRegistry": {
+      "type": "object",
+      "required": [
+        "registryVersion",
+        "controls"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "registryVersion": {
+          "type": "string",
+          "enum": [
+            "1"
+          ]
+        },
+        "repo": {
+          "type": "string"
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/control"
+          }
+        },
+        "carriers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/carrier"
+          },
+          "description": "Functions that make a control id from a literal argument. In screen code, a string literal at that argument of a call to that function is read as a literal control id and held to the registry both ways."
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/family"
+          },
+          "description": "Ids a screen builds from one template, such as `row-${id}`, each declared once with where the template is set and the table its ids come from."
+        }
+      }
+    },
+    "uri": {
+      "type": "string",
+      "pattern": "^https?://\\S+$"
+    },
+    "interface": {
+      "type": "object",
+      "required": [
+        "id",
+        "description",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "actionRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "says",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "says": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "precondition",
+            "invariant"
+          ],
+          "description": "precondition: true before the action runs, or it is refused; invariant: true after every run."
+        }
+      }
+    },
+    "ignored": {
+      "type": "object",
+      "required": [
+        "name",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "A file path relative to codeRoot, a type name, or a storage location (a table or bucket prefix) that holds no person or tenant data."
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "carrier": {
+      "type": "object",
+      "required": [
+        "function",
+        "arg"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "function": {
+          "type": "string",
+          "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*$",
+          "description": "The function's name, or a dotted path such as ids.control."
+        },
+        "arg": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Which argument holds the id, counted from 0."
+        }
+      }
+    },
+    "family": {
+      "type": "object",
+      "required": [
+        "id",
+        "template",
+        "home",
+        "from"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "template": {
+          "type": "string",
+          "pattern": "\\$\\{",
+          "description": "The template literal's text exactly as written in the code, without its backticks, holding at least one ${...}."
+        },
+        "home": {
+          "$ref": "#/$defs/home",
+          "description": "Where the code sets the template as a control id; the template must appear there."
+        },
+        "from": {
+          "$ref": "#/$defs/home",
+          "description": "The table the ids are built from."
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "required": [
+        "store",
+        "location",
+        "retention"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "store": {
+          "type": "string",
+          "enum": [
+            "postgres",
+            "gcs",
+            "other"
+          ],
+          "description": "The kind of store."
+        },
+        "location": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Where in the store: a table (schema.table or the bare name) or a bucket prefix ending in /. One location belongs to one object type."
+        },
+        "key": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "description": "The type's fields that form the record's primary key; a key never changes once written."
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "tenant": {
+              "$ref": "#/$defs/id",
+              "description": "The type's field holding the tenant the record belongs to."
+            },
+            "owner": {
+              "$ref": "#/$defs/id",
+              "description": "The type's field holding the person the record belongs to."
+            }
+          },
+          "description": "The fields that scope each record to a tenant and to an owner person."
+        },
+        "parent": {
+          "$ref": "#/$defs/id",
+          "description": "The declared link joining this type to the type it is erased under; its records go first, before the parent's."
+        },
+        "retention": {
+          "type": "string",
+          "enum": [
+            "erase",
+            "shared",
+            "retained"
+          ],
+          "description": "erase: deleted with its owner; shared: deleted with its owner unless a grant shares it, then when the last grant ends; retained: kept after its owner is erased, with the reason in description."
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

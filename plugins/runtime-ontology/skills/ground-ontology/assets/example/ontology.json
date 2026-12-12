@@ -1,0 +1,137 @@
+{
+  "$schema": "../ontology.schema.json",
+  "ontologyVersion": "1",
+  "product": "Example booking app",
+  "description": "A small app where customers book rooms for a time and cancel the bookings they no longer need.",
+  "codeRoot": ".",
+  "roots": { "app": "src" },
+  "controls": { "registry": "control-registry.json", "attribute": "data-agentic-control-id" },
+  "owners": [
+    { "id": "bookings", "name": "Bookings team" },
+    { "id": "accounts", "name": "Accounts team" }
+  ],
+  "objects": [
+    {
+      "id": "Customer",
+      "aliases": ["Guest"],
+      "sameAs": ["https://schema.org/Person"],
+      "description": "A person who books rooms.",
+      "owner": "accounts",
+      "systemOfRecord": "accounts-service",
+      "home": "src/customer.ts:1",
+      "storage": [{ "store": "postgres", "location": "customers", "key": ["id"], "scope": { "owner": "id" }, "retention": "erase" }],
+      "implements": ["Named"],
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "name", "type": "string" },
+        { "name": "email", "type": "string", "unique": true, "aliases": ["emailAddress"], "sameAs": ["https://schema.org/email"] }
+      ]
+    },
+    {
+      "id": "Room",
+      "description": "A room that can be booked, with the most guests it holds.",
+      "owner": "bookings",
+      "systemOfRecord": "booking-service",
+      "home": "app:room.ts:1",
+      "storage": [{ "store": "postgres", "location": "rooms", "key": ["id"], "retention": "retained", "description": "Rooms belong to the hotel, not to a guest." }],
+      "implements": ["Named"],
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "name", "type": "string" },
+        { "name": "capacity", "type": "integer", "description": "The most guests the room holds." }
+      ]
+    },
+    {
+      "id": "Booking",
+      "sameAs": ["https://schema.org/Reservation"],
+      "description": "One customer's hold on one room from a start time to an end time.",
+      "owner": "bookings",
+      "systemOfRecord": "booking-service",
+      "home": "src/booking.ts#Booking",
+      "storage": [{ "store": "postgres", "location": "bookings", "key": ["id"], "scope": { "owner": "customerId" }, "parent": "bookedBy", "retention": "erase" }],
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "customerId", "type": "reference" },
+        { "name": "roomId", "type": "reference" },
+        { "name": "startsAt", "type": "datetime" },
+        { "name": "endsAt", "type": "datetime" },
+        { "name": "nights", "type": "integer", "derivedFrom": ["Booking.startsAt", "Booking.endsAt"] },
+        { "name": "guestCount", "type": "integer" },
+        { "name": "status", "type": "enum", "values": ["confirmed", "canceled"] },
+        { "name": "canceledAt", "type": "datetime" }
+      ]
+    }
+  ],
+  "interfaces": [
+    { "id": "Named", "description": "Anything a person picks from a list by its name.", "fields": [{ "name": "name", "type": "string" }] }
+  ],
+  "links": [
+    { "id": "bookedBy", "from": "Booking", "to": "Customer", "cardinality": "many-to-one", "via": "Booking.customerId", "inverse": "bookings", "backedBy": "foreign-key" },
+    { "id": "bookedRoom", "from": "Booking", "to": "Room", "cardinality": "many-to-one", "via": "Booking.roomId", "inverse": "bookings", "backedBy": "foreign-key" }
+  ],
+  "actions": [
+    {
+      "id": "registerCustomer",
+      "object": "Customer",
+      "description": "Create a customer from the sign-up form.",
+      "home": "app:customer.ts#registerCustomer",
+      "requires": ["anyone signing up"],
+      "rules": [{ "id": "oneAccountPerEmail", "says": "No two customers share an email.", "kind": "invariant" }],
+      "reads": [],
+      "writes": ["Customer.id", "Customer.name", "Customer.email"]
+    },
+    {
+      "id": "createBooking",
+      "object": "Booking",
+      "description": "Book a room for a customer, refused when the guests exceed the room's capacity.",
+      "home": "src/booking.ts#createBooking",
+      "requires": ["a signed-in customer"],
+      "rules": [{ "id": "withinCapacity", "says": "The guests do not exceed the room's capacity.", "kind": "precondition" }],
+      "reads": ["Room.id", "Room.name", "Room.capacity"],
+      "writes": ["Booking.id", "Booking.customerId", "Booking.roomId", "Booking.startsAt", "Booking.endsAt", "Booking.nights", "Booking.guestCount", "Booking.status", "Booking.canceledAt"]
+    },
+    {
+      "id": "cancelBooking",
+      "object": "Booking",
+      "description": "Cancel a confirmed booking, keeping it on record.",
+      "home": "src/booking.ts#cancelBooking",
+      "requires": ["the customer who made the booking"],
+      "rules": [
+        { "id": "onlyConfirmed", "says": "Only a confirmed booking can be canceled.", "kind": "precondition" },
+        { "id": "keptOnRecord", "says": "A canceled booking stays on record, with canceledAt set.", "kind": "invariant" }
+      ],
+      "reads": ["Booking.id", "Booking.status"],
+      "writes": ["Booking.status", "Booking.canceledAt"]
+    },
+    {
+      "id": "showBooking",
+      "kind": "view",
+      "object": "Booking",
+      "description": "Open a booking's row: read its id and status, change nothing.",
+      "home": "src/booking.ts#showBooking",
+      "requires": ["the customer who made the booking"],
+      "reads": ["Booking.id", "Booking.status"],
+      "writes": []
+    }
+  ],
+  "patterns": [
+    {
+      "id": "keepOnRecord",
+      "rule": "A record a person can end is never deleted: a status and a timestamp mark its end, so history stays whole."
+    }
+  ],
+  "implementations": [
+    { "pattern": "keepOnRecord", "subject": "cancelBooking", "status": "conformant", "home": "src/booking.ts#cancelBooking" },
+    {
+      "pattern": "keepOnRecord",
+      "subject": "Room",
+      "status": "deviation",
+      "home": "app:room.ts:1",
+      "reason": "Rooms come from a fixed list the app ships with; no person ends one, so a room has no status to mark."
+    },
+    { "pattern": "keepOnRecord", "subject": "Customer", "status": "candidate", "home": "src/customer.ts:1" }
+  ],
+  "ignored": [
+    { "name": "src/screens.tsx", "reason": "The screens carry controls, which the control registry holds; they define no object type." }
+  ]
+}

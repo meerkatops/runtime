@@ -1,0 +1,11 @@
+{
+  "name": "runtime-rust",
+  "displayName": "Runtime Rust",
+  "version": "0.1.1",
+  "description": "Rust rules with first-party sources, an engineer agent that builds by them and a reviewer that judges by them, and a starter workspace with its checks",
+  "author": {
+    "name": "Evan Jennings"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/meerkatops/runtime"
+}
