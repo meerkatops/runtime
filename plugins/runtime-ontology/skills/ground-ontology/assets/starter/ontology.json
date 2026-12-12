@@ -1,0 +1,12 @@
+{
+  "ontologyVersion": "1",
+  "product": "Name your product",
+  "description": "One sentence on what the product lets a person do.",
+  "codeRoot": ".",
+  "owners": [],
+  "objects": [],
+  "links": [],
+  "actions": [],
+  "patterns": [],
+  "implementations": []
+}

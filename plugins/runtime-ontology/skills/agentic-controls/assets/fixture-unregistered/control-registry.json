@@ -1,0 +1,7 @@
+{
+  "registryVersion": "1",
+  "repo": "notes-fixture",
+  "controls": [
+    { "id": "note-rename", "kind": "screen", "label": "Rename", "surface": "/notes", "object": "Note", "action": "renameNote", "reads": ["Note.id"], "writes": ["Note.title"] }
+  ]
+}

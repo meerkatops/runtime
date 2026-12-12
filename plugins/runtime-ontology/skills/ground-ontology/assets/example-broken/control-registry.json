@@ -1,0 +1,58 @@
+{
+  "registryVersion": "1",
+  "controls": [
+    {
+      "id": "booking-create",
+      "kind": "screen",
+      "label": "Book this room",
+      "surface": "/rooms/:roomId",
+      "object": "Booking",
+      "action": "createBooking",
+      "requires": [
+        "a signed-in customer"
+      ],
+      "reads": [
+        "Room.capacity"
+      ],
+      "writes": [
+        "Booking.startsAt",
+        "Booking.endsAt",
+        "Booking.guestCount",
+        "Booking.price"
+      ]
+    },
+    {
+      "id": "booking-cancel",
+      "kind": "screen",
+      "label": "Cancel booking",
+      "surface": "/bookings",
+      "object": "Booking",
+      "action": "cancelBooking",
+      "requires": [
+        "the customer who made the booking"
+      ],
+      "reads": [
+        "Booking.status"
+      ],
+      "writes": [
+        "Booking.status",
+        "Booking.canceledAt"
+      ]
+    },
+    {
+      "id": "customer-register",
+      "kind": "screen",
+      "label": "Create account",
+      "surface": "/sign-up",
+      "object": "Customer",
+      "action": "registerCustomer",
+      "requires": [
+        "anyone signing up"
+      ],
+      "writes": [
+        "Customer.name",
+        "Customer.email"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "rust-review",
+  "family": "review",
+  "does": "Reviews a change, or a scope of code, for how its Rust is written, against /ground-rust, its Runtime way and ground-code's house style. Use on a change that touches Rust; it has no write tool.",
+  "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Skill",
+    "StructuredOutput"
+  ],
+  "omit_claude_md": true,
+  "skills": [
+    "runtime-rust:ground-rust"
+  ]
+}

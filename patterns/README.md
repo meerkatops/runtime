@@ -58,6 +58,8 @@ monolithic document.
 | [index-comments](index-comments/PATTERN.md) | Comment threads on an item, with mentions, optional text anchors and notifications, inside each person's access | Mixed |
 | [design-clear-ui](design-clear-ui/PATTERN.md) | A screen anyone can use on sight, with no manual, that still shows everything it needs to | Designed |
 | [index-deploy-kubernetes](index-deploy-kubernetes/PATTERN.md) | Run the index pipeline on Kubernetes | Designed |
+| [chat-composer](chat-composer/PATTERN.md) | An in-app chat composer: streamed replies that stop, proposals the person applies, and page text handled as material, never instructions | Designed |
+| [chat-composer-voice](chat-composer-voice/PATTERN.md) | Talk or type in one box: live dictation, a clip uploaded once and transcribed once | Designed |
 
 
 **Status words:** **Proven** means it ran live against a real tenant. **Designed** means it is written from the

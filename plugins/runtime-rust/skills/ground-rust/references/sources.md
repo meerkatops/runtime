@@ -1,0 +1,24 @@
+# Rust sources
+
+- Rust API Guidelines checklist: https://rust-lang.github.io/api-guidelines/checklist.html
+- The Rust Book, growing projects: https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html
+- Cargo Book, workspaces: https://doc.rust-lang.org/cargo/reference/workspaces.html
+- Rust Performance Book, build configuration: https://nnethercote.github.io/perf-book/build-configuration.html
+- Rust Performance Book, compile times: https://nnethercote.github.io/perf-book/compile-times.html
+- Clippy lint groups: https://doc.rust-lang.org/clippy/lints.html
+- matklad, Large Rust Workspaces: https://matklad.github.io/2021/08/22/large-rust-workspaces.html
+- PingCAP, Rust's huge compilation units: https://pingcap.com/blog/rust-huge-compilation-units
+- rustup, toolchain overrides: https://rust-lang.github.io/rustup/overrides.html
+- matklad, delete cargo integration tests: https://matklad.github.io/2021/02/27/delete-cargo-integration-tests.html
+- Cargo features: https://doc.rust-lang.org/cargo/reference/features.html
+- cargo tree: https://doc.rust-lang.org/cargo/commands/cargo-tree.html
+- thiserror and anyhow: https://github.com/dtolnay/thiserror
+- Clippy lint configuration: https://doc.rust-lang.org/clippy/lint_configuration.html
+- tokio spawn_blocking: https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html
+- tokio Mutex: https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html
+- tokio select: https://docs.rs/tokio/latest/tokio/macro.select.html
+- tokio mpsc: https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html
+- TryFrom: https://doc.rust-lang.org/std/convert/trait.TryFrom.html
+- Cargo profiles: https://doc.rust-lang.org/cargo/reference/profiles.html
+- cargo-deny: https://embarkstudios.github.io/cargo-deny/
+- The Rust Book, Drop: https://doc.rust-lang.org/book/ch15-03-drop.html

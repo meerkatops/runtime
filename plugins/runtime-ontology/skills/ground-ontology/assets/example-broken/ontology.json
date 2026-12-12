@@ -1,0 +1,142 @@
+{
+  "$schema": "../ontology.schema.json",
+  "ontologyVersion": "1",
+  "product": "Example booking app, with seeded defects",
+  "description": "The worked example's code, with an ontology and a control registry that break one exists-check rule per defect. check.mjs must exit non-zero on it and name each defect; change.diff seeds one drift defect per drift rule.",
+  "codeRoot": "../example",
+  "roots": { "app": "../example/src" },
+  "controls": { "registry": "control-registry.json", "attribute": "data-agentic-control-id" },
+  "owners": [
+    { "id": "bookings", "name": "Bookings team" },
+    { "id": "accounts", "name": "Accounts team" }
+  ],
+  "objects": [
+    {
+      "id": "Customer",
+      "aliases": ["Guest"],
+      "description": "Defect: its owner is not a declared owner.",
+      "owner": "billing",
+      "systemOfRecord": "accounts-service",
+      "home": "src/customer.ts:1",
+      "implements": ["Named"],
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "name", "type": "string" },
+        { "name": "email", "type": "string", "unique": true }
+      ]
+    },
+    {
+      "id": "Room",
+      "aliases": ["Guest"],
+      "description": "Defect: its alias Guest already names Customer, and its field floor is in room.ts but outside Room's block.",
+      "owner": "bookings",
+      "home": "app:room.ts:1",
+      "storage": [{ "store": "postgres", "location": "bookings", "key": ["id"], "retention": "retained" }],
+      "implements": ["Named"],
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "name", "type": "string" },
+        { "name": "capacity", "type": "integer" },
+        { "name": "floor", "type": "string" }
+      ]
+    },
+    {
+      "id": "Room",
+      "description": "Defect: a second record for Room, owned by another team.",
+      "owner": "accounts",
+      "home": "app:room.ts:2",
+      "fields": [{ "name": "id", "type": "id" }]
+    },
+    {
+      "id": "Booking",
+      "description": "Defect: its home line does not name Booking, one field is not in its home file, it implements Named without its field, nights derives from a field it lacks, and status declares a value the code lacks.",
+      "owner": "bookings",
+      "systemOfRecord": "booking-service",
+      "home": "src/booking.ts:6",
+      "storage": [{ "store": "postgres", "location": "bookings", "key": ["bookingRef"], "scope": { "owner": "customerId" }, "parent": "bookedFor", "retention": "erase" }],
+      "implements": ["Named"],
+      "fields": [
+        { "name": "id", "type": "id" },
+        { "name": "customerId", "type": "reference" },
+        { "name": "roomId", "type": "reference" },
+        { "name": "startsAt", "type": "datetime" },
+        { "name": "endsAt", "type": "datetime" },
+        { "name": "nights", "type": "integer", "derivedFrom": ["Booking.startsAt", "Booking.checkOut"] },
+        { "name": "guestCount", "type": "integer" },
+        { "name": "status", "type": "enum", "values": ["confirmed", "canceled", "refunded"] },
+        { "name": "canceledAt", "type": "datetime" },
+        { "name": "refundedAt", "type": "datetime" }
+      ]
+    },
+    {
+      "id": "Payment",
+      "description": "Defect: no owner.",
+      "home": "src/payment.ts:1",
+      "fields": [{ "name": "id", "type": "id" }]
+    }
+  ],
+  "interfaces": [
+    { "id": "Named", "description": "Anything a person picks from a list by its name.", "fields": [{ "name": "name", "type": "string" }] }
+  ],
+  "links": [
+    { "id": "bookedBy", "from": "Booking", "to": "Customer", "cardinality": "many-to-one", "via": "Customer.id", "description": "Defect: held by a field of its to type, not its from type." },
+    { "id": "bookedRoom", "from": "Booking", "to": "Room", "cardinality": "many-to-one", "via": "Booking.roomId", "inverse": "capacity", "description": "Defect: its inverse is already a field of Room." },
+    { "id": "billedTo", "from": "Booking", "to": "Invoice", "cardinality": "many-to-one", "backedBy": "foreign-key", "description": "Defect: its to type is not declared, and it is backed by a foreign key with no via." }
+  ],
+  "actions": [
+    {
+      "id": "registerCustomer",
+      "object": "Customer",
+      "description": "Defect: a change action (the default kind) that writes nothing.",
+      "home": "src/customer.ts:7",
+      "reads": [],
+      "writes": []
+    },
+    {
+      "id": "createBooking",
+      "object": "Booking",
+      "description": "Defect: writes a field Booking does not declare, and writes Customer.email without naming Customer's system of record.",
+      "home": "src/booking.ts:21",
+      "reads": ["Room.capacity"],
+      "writes": ["Booking.startsAt", "Booking.price", "Customer.email"]
+    },
+    {
+      "id": "cancelReservation",
+      "object": "Booking",
+      "description": "Defect: renamed here but not in code, so its home does not resolve and the registry's control runs an action the ontology lacks; it states one rule twice.",
+      "home": "src/booking.ts:28",
+      "rules": [
+        { "id": "onlyConfirmed", "says": "Only a confirmed booking can be canceled.", "kind": "precondition" },
+        { "id": "onlyConfirmed", "says": "A canceled booking cannot be canceled again.", "kind": "precondition" }
+      ],
+      "reads": ["Booking.status"],
+      "writes": ["Booking.status", "Booking.canceledAt"]
+    },
+    {
+      "id": "showBooking",
+      "kind": "view",
+      "object": "Booking",
+      "description": "Defect: a view action that writes a field.",
+      "home": "src/booking.ts#showBooking",
+      "reads": ["Booking.status"],
+      "writes": ["Booking.status"]
+    },
+    {
+      "id": "copyBooking",
+      "kind": "view",
+      "object": "Booking",
+      "description": "Defect: a view action that reads no field.",
+      "home": "src/booking.ts#showBooking",
+      "reads": [],
+      "writes": []
+    }
+  ],
+  "patterns": [
+    { "id": "keepOnRecord", "rule": "A record a person can end is never deleted: a status and a timestamp mark its end." }
+  ],
+  "implementations": [
+    { "pattern": "keepOnRecord", "subject": "Room", "status": "deviation", "home": "site:room.ts:1" },
+    { "pattern": "keepOnRecord", "subject": "Customer", "status": "candidate", "home": "src/customer.ts:40" },
+    { "pattern": "keepOnRecord", "subject": "createBooking", "status": "conformant", "home": "src/booking.ts#archiveBooking" }
+  ]
+}

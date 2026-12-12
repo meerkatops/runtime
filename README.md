@@ -31,9 +31,25 @@ Engineer and reviewer agents for Rust, TypeScript, Python and React, the coding 
 
 Then say "use the rust-engineer agent to ...", or run `/runtime-engineering:coding-rulebook`. The hooks check nothing until you list your repo in `~/.config/engineer-agents/trusted-roots`; see the plugin's [README](plugins/runtime-engineering/README.md) for that and for what each hook needs.
 
+## Rust
+
+Rust rules, each with the first-party page it was read from, an engineer agent that builds by them and a reviewer agent that judges a change by them, and a starter workspace with its checks (Clippy limits, `cargo deny`, a library-imports check). See `plugins/runtime-rust/README.md`.
+
+```
+/plugin install runtime-rust@runtime
+```
+
+## Ontology
+
+A product's ontology in one file, `ontology.json`: its object types, fields, links and actions, each with its home in the code, and a control registry naming the action each screen control, endpoint and agent tool runs. Two skills hold the rules, an engineer agent builds it, a review agent judges it, and plain Node checks fail when the code and the ontology drift apart. See `plugins/runtime-ontology/README.md`.
+
+```
+/plugin install runtime-ontology@runtime
+```
+
 ## Patterns
 
-[patterns/](patterns/README.md) holds 45 design patterns for building document intake, indexing, search and review: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
+[patterns/](patterns/README.md) holds 47 design patterns for building document intake, indexing, search and review, and an in-app chat composer with voice: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
 
 ## License
 
