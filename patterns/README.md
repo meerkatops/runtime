@@ -21,6 +21,7 @@ monolithic document.
 | [connector-m365-graph](connector-m365-graph/PATTERN.md) | Microsoft 365: Outlook mail, Calendar, Teams files, OneDrive and SharePoint | Mixed |
 | [connector-google-workspace](connector-google-workspace/PATTERN.md) | Google Workspace source adapter | Designed |
 | [platform-tenancy](platform-tenancy/PATTERN.md) | Every tenant walled off in the database, object storage and index, from the first row | Designed |
+| [platform-permissions](platform-permissions/PATTERN.md) | Role-based access: a permission catalog, roles that bundle permissions, and grants at a scope, checked by one evaluator | Designed |
 | [platform-data-model](platform-data-model/PATTERN.md) | One Postgres record for the index, keyed by tenant, with versions, states and anchors that survive change | Designed |
 | [platform-api](platform-api/PATTERN.md) | One operation catalog generating GraphQL, REST and OpenAPI | Designed |
 | [platform-errors](platform-errors/PATTERN.md) | One error registry, one retry rule, structured logs and an audit of who did what | Designed |

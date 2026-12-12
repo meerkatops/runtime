@@ -5,7 +5,7 @@ A screen is done when a headless browser (the Observer, where it is installed) h
 **A22. Measure in the running page.**
 - Drive every changed page in a headless browser at 1440×900 and 390×844, in the day and night themes, and with all settings on (A14).
 - With the Observer, read `observe_design`. Its F2 signs are A8, F4 signs are A7, and F5 signs are A6.
-- Read the axe-core results once the observer carries them. axe-core is MPL-2.0 (https://raw.githubusercontent.com/dequelabs/axe-core/develop/LICENSE). Its WCAG 2.2 rules, `target-size` among them, are off by default (https://raw.githubusercontent.com/dequelabs/axe-core/develop/doc/rule-descriptions.md). Run it with the tags wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa.
+- Read the axe-core results where the run carries them. axe-core is MPL-2.0 (https://raw.githubusercontent.com/dequelabs/axe-core/develop/LICENSE). Its WCAG 2.2 rules, `target-size` among them, are off by default (https://raw.githubusercontent.com/dequelabs/axe-core/develop/doc/rule-descriptions.md). Run it with the tags wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa.
 - Deque says axe finds on average 57% of WCAG issues, and marks what it cannot settle "incomplete" for manual review (https://github.com/dequelabs/axe-core). So a clean axe run is never a claim of conformance. Each incomplete result is "needs human".
 
 **A23. Use the page as a keyboard and screen reader user would.**
