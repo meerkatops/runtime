@@ -49,7 +49,7 @@ A product's ontology in one file, `ontology.json`: its object types, fields, lin
 
 ## Patterns
 
-[patterns/](patterns/README.md) holds 48 design patterns for building document intake, indexing, search and review, an in-app chat composer with voice, and private accessibility display settings: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
+[patterns/](patterns/README.md) holds 49 design patterns for building document intake, indexing, search and review, an in-app chat composer with voice, private accessibility display settings, role-based access and tenant isolation: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
 
 ## License
 
