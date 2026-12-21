@@ -29,6 +29,11 @@
       "name": "runtime-ontology",
       "source": "./plugins/runtime-ontology",
       "description": "An ontology of a product's objects, fields, links and actions with the home of each in the code, two agents that build and review it, and checks that fail when the code and the ontology drift apart"
+    },
+    {
+      "name": "runtime-rowhouse",
+      "source": "./plugins/runtime-rowhouse",
+      "description": "Build plans for agent sessions on this laptop: phases, cards and tasks in one SQLite file; a session checks a card out, builds it and checks it in"
     }
   ]
 }

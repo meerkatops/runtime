@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "rowhouse": {
+      "command": "./bin/rowhouse",
+      "args": [],
+      "cwd": "."
+    }
+  }
+}

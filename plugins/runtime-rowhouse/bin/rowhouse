@@ -1,0 +1,26 @@
+#!/bin/sh
+# Starts Rowhouse on this laptop: an MCP server on stdin and stdout over one SQLite file in a folder of yours.
+# No sign-in, no address, no network. The folder is $ROWHOUSE_HOME, else $HOME/.rowhouse; it is made on first use,
+# empty, so a first start lists no plans.
+set -eu
+unset CDPATH
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -s)/$(uname -m)" in
+  Darwin/arm64) target=aarch64-apple-darwin ;;
+  *) echo "rowhouse: this plugin has a build for Apple Silicon macOS only, not $(uname -s)/$(uname -m)" >&2; exit 127 ;;
+esac
+program=$here/$target/rowhouse
+[ -x "$program" ] || { echo "rowhouse: the program $program is missing or not runnable" >&2; exit 127; }
+if [ -n "${ROWHOUSE_HOME:-}" ]; then
+  home=$ROWHOUSE_HOME
+elif [ -n "${HOME:-}" ]; then
+  home=$HOME/.rowhouse
+else
+  echo "rowhouse: set ROWHOUSE_HOME or HOME: it names the folder your plans are kept in" >&2; exit 2
+fi
+case "$home" in
+  /*) ;;
+  *) echo "rowhouse: ROWHOUSE_HOME must be an absolute path" >&2; exit 2 ;;
+esac
+(umask 077 && mkdir -p "$home/db") || { echo "rowhouse: cannot make $home/db" >&2; exit 2; }
+exec "$program" serve --db "$home/db" --agent rowhouse --session "rowhouse-local-$$"
