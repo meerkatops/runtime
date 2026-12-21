@@ -1,0 +1,15 @@
+{
+  "name": "runtime-rowhouse",
+  "version": "0.4.5",
+  "description": "Rowhouse: build plans, cards and phases for agent sessions, kept on this laptop in one SQLite file. Starts empty.",
+  "author": { "name": "Meerkat Holdings LLC" },
+  "license": "Apache-2.0",
+  "keywords": ["plan", "cards", "checkout", "local"],
+  "mcpServers": {
+    "rowhouse": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/rowhouse",
+      "args": [],
+      "type": "stdio"
+    }
+  }
+}

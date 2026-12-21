@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runtime-rowhouse",
+  "version": "0.4.5",
+  "description": "Rowhouse: build plans, cards and phases for agent sessions, kept on this laptop in one SQLite file. Starts empty.",
+  "author": { "name": "Meerkat Holdings LLC" },
+  "license": "Apache-2.0",
+  "keywords": ["plan", "cards", "checkout", "local"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Rowhouse",
+        "shortDescription": "Check a card out, build it, check it in.",
+        "longDescription": "A build plan kept on this laptop: next_card claims a card so no two sessions build it, mark_done records each task's proof, checkin_card completes it. Starts with no plans; create_plan makes the first.",
+        "developerName": "Meerkat Holdings LLC",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"]
+      }
+    }
+  }
+}
