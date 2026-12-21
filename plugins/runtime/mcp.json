@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "runtime": {
+      "command": "./bin/runtime",
+      "args": ["mcp"],
+      "cwd": ".",
+      "env": { "RUNTIME_CAPABILITIES": "chat" }
+    }
+  }
+}
