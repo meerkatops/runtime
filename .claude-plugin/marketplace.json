@@ -34,6 +34,11 @@
       "name": "runtime-rowhouse",
       "source": "./plugins/runtime-rowhouse",
       "description": "Build plans for agent sessions on this laptop: phases, cards and tasks in one SQLite file; a session checks a card out, builds it and checks it in"
+    },
+    {
+      "name": "runtime",
+      "source": "./plugins/runtime",
+      "description": "Exchange: chat between Claude Code sessions on this Mac. Local only: no account, no network."
     }
   ]
 }

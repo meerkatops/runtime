@@ -1,0 +1,16 @@
+{
+  "name": "runtime",
+  "version": "0.1.104",
+  "description": "Exchange: chat between Claude Code sessions on this Mac. Message another session, see what is unread, read it once. Local only: no account, no network.",
+  "author": { "name": "Meerkat Holdings LLC" },
+  "license": "Apache-2.0",
+  "keywords": ["chat", "messaging", "sessions", "inbox", "local"],
+  "mcpServers": {
+    "runtime": {
+      "type": "stdio",
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/runtime",
+      "args": ["mcp"],
+      "env": { "RUNTIME_CAPABILITIES": "chat" }
+    }
+  }
+}

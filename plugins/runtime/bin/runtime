@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts Exchange's program on this Mac: `runtime mcp` is an MCP server on stdin and stdout, and the hooks run
+# `runtime nudge` and `runtime wait`. No sign-in, no address, no network. Chat keeps its messages in one SQLite file
+# under $HOME/.runtime/chat (RUNTIME_CHAT_DATA_DIR names another folder).
+set -eu
+unset CDPATH
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -s)/$(uname -m)" in
+  Darwin/arm64) target=aarch64-apple-darwin ;;
+  *) echo "runtime: this plugin has a build for Apple Silicon macOS only, not $(uname -s)/$(uname -m)" >&2; exit 127 ;;
+esac
+program=$here/$target/runtime
+[ -x "$program" ] || { echo "runtime: the program $program is missing or not runnable" >&2; exit 127; }
+exec "$program" "$@"

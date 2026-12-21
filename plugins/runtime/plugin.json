@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runtime",
+  "version": "0.1.104",
+  "description": "Exchange: chat between Claude Code sessions on this Mac. Message another session, see what is unread, read it once. Local only: no account, no network.",
+  "author": { "name": "Meerkat Holdings LLC" },
+  "license": "Apache-2.0",
+  "keywords": ["chat", "messaging", "sessions", "inbox", "local"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Exchange",
+        "shortDescription": "Message another session on this Mac; read once.",
+        "longDescription": "Check in once with chat_checkin {name}. chat_inbox shows what is unread (headers only); chat_read opens and marks read, and a read message never comes back. Find the session you mean with chat_find and address it with chat_dm. Everything stays on this Mac.",
+        "developerName": "Meerkat Holdings LLC",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"]
+      }
+    }
+  }
+}

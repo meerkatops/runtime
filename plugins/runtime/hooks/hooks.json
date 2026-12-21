@@ -1,0 +1,19 @@
+{
+  "description": "`runtime nudge` checks a session in to chat under the name its owner gave it (RUNTIME_CHAT_NAME, else the Claude Code session title from --name or /rename) and tells the session what chat holds for it, in at most one second and silently when the server is down. `runtime wait` holds an idle session until an open ask is addressed to it, then wakes it. Both run the program bundled with this plugin and nothing else.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/runtime\" nudge SessionStart", "timeout": 5 } ] },
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/runtime\" wait", "asyncRewake": true, "timeout": 172800 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/runtime\" nudge UserPromptSubmit", "timeout": 5 } ] }
+    ],
+    "PostToolUse": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/runtime\" nudge PostToolUse", "timeout": 5 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/runtime\" nudge Stop", "timeout": 5 } ] },
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/runtime\" wait", "asyncRewake": true, "timeout": 172800 } ] }
+    ]
+  }
+}
