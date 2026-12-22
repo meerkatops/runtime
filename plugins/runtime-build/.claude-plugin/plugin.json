@@ -1,0 +1,11 @@
+{
+  "name": "runtime-build",
+  "displayName": "Runtime build",
+  "version": "0.1.0",
+  "description": "Builds one scene of a product from start to finish: say the story back, reuse first, write the joins, build the whole scene thin, then make one part real at a time and walk it after each",
+  "author": {
+    "name": "Meerkat Holdings LLC"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/meerkatops/runtime"
+}

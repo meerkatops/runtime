@@ -57,6 +57,16 @@ The local Runtime console: one page on your laptop, at `http://runtime.localhost
 
 Then start a new session and open the address, or run `/runtime-core:console`.
 
+## Build
+
+One skill that builds a feature from start to finish. It says the story back, looks for what already exists, writes the shared types and tests, and builds the whole feature thin so you can try it. Then it makes one part real at a time and tries the whole feature after each. It keeps its card in Rowhouse when that is installed. See `plugins/runtime-build/README.md`.
+
+```
+/plugin install runtime-build@runtime
+```
+
+Then run `/runtime-build:build` and say what a person should be able to do.
+
 ## Patterns
 
 [patterns/](patterns/README.md) holds 49 design patterns for building document intake, indexing, search and review, an in-app chat composer with voice, private accessibility display settings, role-based access and tenant isolation: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.
