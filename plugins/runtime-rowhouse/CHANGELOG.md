@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.6
+
+- The writing pack ships: the `spec-writer`, `phase-writer` and `todo-writer` skills and the `outcome-oracle` agent.
+- The `rowhouse` skill says how to use each part, from plan and spec to landing.
+
 ## 0.4.5
 
 - A plan needs no spec before `next_card` hands out its cards; a missing spec is a warning.
