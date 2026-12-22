@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.10
+
+- Opening a card, adding a task and changing one card read only the part of the plan's history they need.
+- The docs give the Runtime console's address as `http://runtime.localhost:7747`; `http://localhost:7747` still works.
+
 ## 0.4.9
 
 - From the Plans page you can release, edit and reorder a card another session holds, giving a reason; editing leaves the holder in place.
