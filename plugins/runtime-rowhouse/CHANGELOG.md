@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.11
+
+- A plan with a named spec is no longer told it has no spec; a plan with none is pointed to `add_spec`.
+- `list_plans`, `read_plan`, `list_phases` and `next_card` name a plan's specs by name and title; a phase with none of its own reads as falling under the plan's spec.
+- `update_card`'s description says its `blockers` is a JSON array.
+- The bugs card and the lookback card are explained, with their text, in the README, the `rowhouse` skill and `phase-writer`. `add_phase` no longer says cards wait for them.
+- `phase-writer` reads the code first and names real files and fields in tasks, makes and records the choices only code depends on, asks you about the rest, and rereads each phase's check after its cards change.
+- `outcome-oracle` says what changing each unmade decision later would take.
+- What a card needs is written once, in `phase-writer`'s `references/card-rules.md`: `phase-writer` writes to it and `outcome-oracle` judges by it.
+- One size limit for cards, in `card-size.md` and `todo-writer`: aim for 40 to 60 minutes, say why above 75, split above 120.
+
 ## 0.4.10
 
 - Opening a card, adding a task and changing one card read only the part of the plan's history they need.

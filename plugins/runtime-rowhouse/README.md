@@ -21,10 +21,12 @@ use. Your plans are one SQLite file, `rowhouse.db`, in `$HOME/.rowhouse/db`, mad
 
 1. Install: `claude plugin install runtime-rowhouse`, then start a new session in your project.
 2. `/spec-writer`: say what you want to be true and why. It saves a spec in a new plan.
-3. `/phase-writer`: it writes the phases, cards and tasks from the spec.
+3. `/phase-writer`: it reads your code, then writes the phases, cards and tasks from the spec. It makes the choices that
+   only code depends on, and asks you about the ones people would notice.
 4. Take a card: ask your agent for the next card (`next_card`). It writes the build steps with `/todo-writer`, builds,
    and marks each task done with its proof.
 5. Check it in: `checkin_card` with the build commit. Once the commit is on your main branch, `land` records it.
+6. Close the phase: fix what is on its bugs card, then do its lookback card.
 
 If another plugin has a skill of the same name, use the full one, such as `/runtime-rowhouse:spec-writer`.
 
@@ -38,8 +40,25 @@ If another plugin has a skill of the same name, use the full one, such as `/runt
 | `todo-writer` skill | Writes one card's build steps just before it is built. |
 | `outcome-oracle` agent | Judges each card: would its tasks alone make its outcome true? |
 
-A plan holds named specs, and a spec covers one or many phases. A phase names its specs and has a testable outcome and
-an exit check. A card sits in one phase, with an outcome, a check, blockers and at least one task.
+## How the parts fit
+
+| Part | What it is | Who writes it |
+| --- | --- | --- |
+| Plan | One project's work. | You, or `spec-writer` |
+| Spec | What becomes true for a person, and why. A plan holds one or more, by name. | `spec-writer` |
+| Phase | A step toward one or more specs, with a testable outcome and an exit check. | `phase-writer` |
+| Card | One sitting's work in one phase: an outcome, a check, its blockers and at least one task. | `phase-writer` |
+| Task | Something the finished card must meet, or a decision that was made. | `phase-writer` |
+| Todo | The card's build steps, written just before it is built. | `todo-writer` |
+
+Two cards keep a phase honest:
+
+- **The bugs card** (`<phase>-bugs`) is where a problem goes when someone finds it while building a different card. It is
+  made with the first bug and has one task per bug, each fixed or dropped with a reason.
+- **The lookback card** (`<phase>-lookback`) is the phase's last card. It runs the phase's exit check, then corrects the
+  spec, the docs and the cards ahead to match what was really built.
+
+A phase stays open until every card in it is done, those two included.
 
 ## See your plans
 

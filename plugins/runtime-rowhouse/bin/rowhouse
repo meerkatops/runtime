@@ -1,7 +1,5 @@
 #!/bin/sh
-# Starts Rowhouse on this laptop: an MCP server on stdin and stdout over one SQLite file in a folder of yours.
-# No sign-in, no address, no network. The folder is $ROWHOUSE_HOME, else $HOME/.rowhouse; it is made on first use,
-# empty, so a first start lists no plans.
+# Local only by design: no sign-in and no network, so your plans never leave this machine.
 set -eu
 unset CDPATH
 here=$(cd -- "$(dirname -- "$0")" && pwd)
