@@ -44,6 +44,11 @@
       "name": "runtime-core",
       "source": "./plugins/runtime-core",
       "description": "The local Runtime console: one page on this laptop, at http://runtime.localhost:7747, that draws each installed piece. No account, no sign-in, no network use"
+    },
+    {
+      "name": "runtime-build",
+      "source": "./plugins/runtime-build",
+      "description": "Builds one feature from start to finish: the story said back, reuse first, shared types and tests, the whole feature thin, then one part real at a time, tried after each"
     }
   ]
 }
