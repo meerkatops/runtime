@@ -1,0 +1,44 @@
+{
+  "plugin": "hello",
+  "version": "0.1.0",
+  "contractVersion": "1.5",
+  "groups": [
+    {
+      "label": "Examples",
+      "section": "the workspace",
+      "icon": "notes",
+      "order": 90
+    }
+  ],
+  "nav": [
+    {
+      "label": "Hello",
+      "route": "/hello",
+      "icon": "wave",
+      "section": "the workspace",
+      "group": "Examples",
+      "what": "the example piece's page"
+    }
+  ],
+  "routes": [
+    "/hello",
+    "/hello/settings"
+  ],
+  "bundle": "dist/pages.js",
+  "icons": {
+    "wave": "wave.svg"
+  },
+  "pickers": [
+    {
+      "key": "greeting",
+      "heading": "greeting",
+      "none": "no greeting",
+      "options": "/greetings",
+      "create": true,
+      "close": true,
+      "what": "which greeting the Hello page shows"
+    }
+  ],
+  "bell": "/bell",
+  "settings": "/hello/settings"
+}

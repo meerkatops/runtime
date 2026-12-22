@@ -47,6 +47,16 @@ A product's ontology in one file, `ontology.json`: its object types, fields, lin
 /plugin install runtime-ontology@runtime
 ```
 
+## Console
+
+The local Runtime console: one page on your laptop, at `http://127.0.0.1:7747`, that draws each installed piece inside one frame. No account, no sign-in and no network use. It is meant for single-user machines. Needs Node 22.15 or newer. See `plugins/runtime-core/README.md`.
+
+```
+/plugin install runtime-core@runtime
+```
+
+Then start a new session and open the address, or run `/runtime-core:console`.
+
 ## Patterns
 
 [patterns/](patterns/README.md) holds 49 design patterns for building document intake, indexing, search and review, an in-app chat composer with voice, private accessibility display settings, role-based access and tenant isolation: each one the problem, the rules with their reasons, the operations it provides and the cases every build must pass. Version 1.0.0.

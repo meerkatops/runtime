@@ -1,0 +1,10 @@
+export declare function accountHome(): string;
+export declare function accountName(): string | undefined;
+export declare function setAccountHomeForTests(dir: string | undefined): void;
+export declare function accountRuntimeCoreDir(): string;
+export declare function machineRuntimeCoreDir(): string;
+export declare function perPortFile(base: string, port: number, ext?: string): string;
+export declare function realPathOf(path: string): string | undefined;
+export declare function isInside(child: string, root: string): boolean;
+export declare function confinedRealPath(child: string, root: string): string | undefined;
+export declare function isInsideRealPath(child: string, root: string): boolean;
