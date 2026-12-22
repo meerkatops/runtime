@@ -45,7 +45,7 @@ an exit check. A card sits in one phase, with an outcome, a check, blockers and 
 
 The plugin depends on `runtime-core`, the local Runtime console, from the same marketplace. It needs Node 22.15 or newer.
 
-Start a new Claude Code session, open `http://localhost:7747` and choose Plans. The page lists your plans with the cards
+Start a new Claude Code session, open `http://runtime.localhost:7747` and choose Plans. The page lists your plans with the cards
 in flight first, and lets you edit, reorder, release and drop cards and archive a plan. It reads the same `rowhouse.db`
 on your laptop. Without `runtime-core`, no page server starts and the rest of Rowhouse works as before.
 
