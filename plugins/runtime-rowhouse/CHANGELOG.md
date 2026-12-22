@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.9
+
+- From the Plans page you can release, edit and reorder a card another session holds, giving a reason; editing leaves the holder in place.
+
 ## 0.4.8
 
 - A Plans page in the Runtime console at `http://localhost:7747`: every plan, its phases and cards, who holds each one, and the edits a plan needs.
