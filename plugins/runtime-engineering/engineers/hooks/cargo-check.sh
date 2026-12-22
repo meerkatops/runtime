@@ -9,7 +9,7 @@ if ! command -v python3 >/dev/null 2>&1; then
     'hook could not run: python3 (not on PATH). cargo check did not run; run it yourself and report the hook problem.'
   exit 0
 fi
-if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+if ! python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
   cat >/dev/null  # drain stdin
   printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' \
     'hook could not run: python3 is older than 3.11 (it needs tomllib). cargo check did not run; run it yourself and report the hook problem.'
