@@ -21,12 +21,12 @@ The server is `plugin:runtime-rowhouse:rowhouse`.
 
 Every take needs `agent` (a name a person reads), `session` (`$CLAUDE_CODE_SESSION_ID`, else any id you keep) and `spawned_by` (the spawning session's id, or `owner`). Pass `agent` and `session` on later writes too.
 
-1. **Take it.** `next_card` gives the next ready card, or the one you hold. `checkout_card {card}` takes a named one. Unless the `outcome-oracle` agent is known to have passed it, run that first, as /phase-writer step 5 says.
+1. **Take it.** `next_card` gives the next ready card, or yours; `checkout_card {card}` a named one. Unless the `outcome-oracle` agent is known to have passed it, run that first, as /phase-writer step 5 says.
 2. **Write the steps** with /todo-writer, just before building.
-3. **Build**, ticking each step. Fix a bug in this card's work here. Put any other on the phase's bugs card with `add_task`, made if missing from /phase-writer's `references/bugs-and-lookback.md`.
+3. **Build**, ticking each step. Fix this card's own bugs here. Put any other on the phase's bugs card with `add_task`, made if missing from /phase-writer's `references/bugs-and-lookback.md`.
 4. **Mark.** `mark_done {task, proof}`: the check you ran and its result.
 5. **Check in.** `checkin_card {card, sha}` with the build commit. Every task must be done and every step ticked.
-6. **Land.** Merge the way your project does, reviews and checks included; never push to main to skip them. Then `land {card, sha}` records the commit on main.
-7. **Deployed.** When cards reach a deployment step, `record_step {cards, step, result}` with `sha`, and `at` for a past one. `known: "proved"` only when a system confirmed it. Steps are the plan's own; if it has none, ask the person and set them with `update_plan {steps, reason}`.
+6. **Land.** Merge the way your project does, reviews and checks included; never push to main to skip them. If the merge is refused, fix what it names and try again. Once it is on main, `land {card, sha}` records that commit.
+7. **Deployed.** When cards reach a deployment step, `record_step {cards, step, result}` with `sha`, and `at` for a past one. `known: "proved"` only when a system confirmed it. If the plan has no steps, ask the person and set them with `update_plan {steps, reason}`.
 
-A phase reads completed when its last card is checked in, so add every card but the bugs card before building any.
+A phase reads completed when its last card is checked in, so add every card but the bugs card first.

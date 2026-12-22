@@ -68,6 +68,18 @@ as `call:2026-12-22`, and keeps the line of your notes the task came from. A tas
 Then ask "what is done from the December 22 call?" You get the number of its tasks done, and each one under its own phase
 and card. To tag older plans, finished cards included, ask your agent to match them to your notes.
 
+## Keep versions of a spec
+
+Editing a spec does not make a new version. When you want to keep the text as it is, say "save this spec as a new minor
+version" or "a major version": 1.0 becomes 1.1 or 2.0, under the same title, with a note if you give one. Ask to see any
+earlier version, or to bring it back. The text it replaces stays in the history.
+
+## See that the plan adds up to the spec
+
+A spec ends with numbered exit criteria: `E1.`, `E2.`. Each phase's exit check repeats the ones it delivers, word for word,
+and each belongs to one phase, so the phases read together are the spec. A card's reason opens with `Covers E1, E2.` To
+number a spec you already have, ask your agent to add its exit criteria and update the phases and cards to match.
+
 ## Track deployments
 
 Rowhouse does not deploy anything. It records how far each card got, in your own words for the steps, so it works with
