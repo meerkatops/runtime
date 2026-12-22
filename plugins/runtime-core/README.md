@@ -1,6 +1,6 @@
 # runtime-core
 
-The local Runtime console. One page on your laptop, at `http://127.0.0.1:7747`, draws each installed Runtime piece
+The local Runtime console. One page on your laptop, at `http://runtime.localhost:7747`, draws each installed Runtime piece
 inside one frame. This plugin holds the console and nothing else: no account, no sign-in, no hosted address and no
 network use. It starts with no pieces.
 
@@ -18,8 +18,8 @@ The first line adds the public marketplace named `runtime` from the GitHub repos
 
 ## Open the console
 
-- Start a new Claude Code session. The plugin starts the console in the background, and it listens at `http://127.0.0.1:7747`. Open that
-  address in a browser.
+- Start a new Claude Code session. The plugin starts the console in the background, and you open it at
+  `http://runtime.localhost:7747` in a browser. If the name does not resolve, `http://127.0.0.1:7747` opens the same page.
 - Or, in a session, type `/runtime-core:console`. It starts the console, or finds the one already running, and prints its address.
 - `RUNTIME_SHELL_PORT` moves it to another port; set it the same for every piece.
 - A piece appears in the console when it starts and registers itself. `examples/hello-piece` is a working one to read: its page, its api

@@ -49,7 +49,7 @@ A product's ontology in one file, `ontology.json`: its object types, fields, lin
 
 ## Console
 
-The local Runtime console: one page on your laptop, at `http://127.0.0.1:7747`, that draws each installed piece inside one frame. No account, no sign-in and no network use. It is meant for single-user machines. Needs Node 22.15 or newer. See `plugins/runtime-core/README.md`.
+The local Runtime console: one page on your laptop, at `http://runtime.localhost:7747`, that draws each installed piece inside one frame. No account, no sign-in and no network use. It is meant for single-user machines. Needs Node 22.15 or newer. See `plugins/runtime-core/README.md`.
 
 ```
 /plugin install runtime-core@runtime

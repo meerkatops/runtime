@@ -12,7 +12,7 @@ Run this and tell the person the address it prints:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/console.mjs"
 ```
 
-- The console is one page on this laptop at `http://127.0.0.1:7747`. It listens on this laptop only and needs no account
+- The console is one page on this laptop at `http://runtime.localhost:7747`. It listens on this laptop only and needs no account
   and no network.
 - Running it again is safe: it finds the console that is already running and prints the same address.
 - A piece you install later draws its page inside this console; it registers itself with the console on its own start.

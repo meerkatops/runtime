@@ -18,7 +18,7 @@ process.env.CLAUDE_PLUGIN_ROOT = root;
 try {
   const shell = await import(pathToFileURL(join(root, "dist", "shell", "index.js")).href);
   const result = await shell.ensureShell();
-  if (!quiet) process.stdout.write(`Runtime console ${result.action} (pid ${String(result.shellPid)}): http://127.0.0.1:${String(shell.shellPort())}\n`);
+  if (!quiet) process.stdout.write(`Runtime console ${result.action} (pid ${String(result.shellPid)}): http://runtime.localhost:${String(shell.shellPort())}\n`);
 } catch (err) {
   if (!quiet) process.stderr.write(`${err?.code === undefined ? String(err?.stack ?? err) : `${err.code}: ${err.detail} ${err.remedy}`}\n`);
   process.exit(quiet ? 0 : 1);
