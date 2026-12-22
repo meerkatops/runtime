@@ -60,6 +60,14 @@ Two cards keep a phase honest:
 
 A phase stays open until every card in it is done, those two included.
 
+## Track work by call
+
+Give your agent the notes from a call and ask it to plan them with `/phase-writer`. It tags each task with the call, such
+as `call:2026-12-22`, and keeps the line of your notes the task came from. A task can carry more than one call.
+
+Then ask "what is done from the December 22 call?" You get the number of its tasks done, and each one under its own phase
+and card. To tag older plans, finished cards included, ask your agent to match them to your notes.
+
 ## See your plans
 
 The plugin depends on `runtime-core`, the local Runtime console, from the same marketplace. It needs Node 22.15 or newer.

@@ -11,7 +11,8 @@ description: Writes a Rowhouse plan's phases, cards, outcomes and tasks from its
    - `check`: what an outsider does and sees that proves it. A test or lint command alone is refused.
 3. **Cards.** Read [whole-picture](references/whole-picture.md), then make one card per home, sized by [card-size](references/card-size.md). Add each in build order with `add_card`:
    - `outcome`, `check` and `tasks`: written to [card-rules](references/card-rules.md);
-   - `blockers`: the card ids that must finish first, or `""`.
+   - `blockers`: the card ids that must finish first, or `""`;
+   - from call or meeting notes: tag each task with its call and quote its line, as [tags](references/tags.md) says.
 
    End each phase with its lookback card, and make its bugs card when the first bug is found: [bugs-and-lookback](references/bugs-and-lookback.md).
 4. **Settle open choices** before a card is taken, by what changing one later would take:

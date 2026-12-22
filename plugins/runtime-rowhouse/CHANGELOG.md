@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.12
+
+- Adding a tag to a task keeps the tags it has; `remove_tags` takes one off. Before, `update_task` replaced the whole list.
+- Tasks on finished cards can be tagged.
+- `list_cards` with `tags` says how many matching tasks are done, and names each one under its phase and card. `list_tags` gives tasks done and total for every tag, across all your plans.
+- `add_card` takes each task whole: its title, tags, quote, source and kind.
+- `phase-writer` tags work from call notes with the call it came from (`references/tags.md`).
+
 ## 0.4.11
 
 - A plan with a named spec is no longer told it has no spec; a plan with none is pointed to `add_spec`.
