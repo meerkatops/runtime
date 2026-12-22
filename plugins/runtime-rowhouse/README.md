@@ -68,6 +68,19 @@ as `call:2026-12-22`, and keeps the line of your notes the task came from. A tas
 Then ask "what is done from the December 22 call?" You get the number of its tasks done, and each one under its own phase
 and card. To tag older plans, finished cards included, ask your agent to match them to your notes.
 
+## Track deployments
+
+Rowhouse does not deploy anything. It records how far each card got, in your own words for the steps, so it works with
+whatever you deploy with.
+
+1. Name the steps once: "this plan's steps are local, dev, prod".
+2. After a deployment, tell your agent which cards went where: "cards a and b are on dev". Old ones count too: "card a went
+   to prod on December 3".
+3. Ask "what is on prod?" or "what from the December 22 call is not on prod yet?"
+
+A failed deployment is kept and shown, and the card stays on the step it had. A rollback takes it off that step. Each
+record also says whether a system proved it or a person reported it.
+
 ## See your plans
 
 The plugin depends on `runtime-core`, the local Runtime console, from the same marketplace. It needs Node 22.15 or newer.

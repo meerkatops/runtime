@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.13
+
+- Deployment tracking: a plan names its own steps, such as local, dev, prod (`update_plan` with `steps`), and `record_step` says which cards reached one, whether it worked, failed or was rolled back, and when. Past deployments can be recorded too.
+- `read_card` shows a card's current step and its history. `list_cards` shows each card's step and a count for each step, and filters by `step`, alone or with `tags`.
+- Rowhouse records deployments; it never runs one.
+
 ## 0.4.12
 
 - Adding a tag to a task keeps the tags it has; `remove_tags` takes one off. Before, `update_task` replaced the whole list.
