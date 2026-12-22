@@ -1,0 +1,16 @@
+{
+  "plugin": "rowhouse",
+  "version": "0.1.0",
+  "contractVersion": "1.6",
+  "nav": [
+    {
+      "label": "Plans",
+      "route": "/plans",
+      "icon": "list",
+      "section": "the workspace",
+      "what": "every Rowhouse plan, with the cards in flight first"
+    }
+  ],
+  "routes": ["/plans", "/plans/:plan"],
+  "bundle": "console/dist/pages.js"
+}

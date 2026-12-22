@@ -41,6 +41,14 @@ If another plugin has a skill of the same name, use the full one, such as `/runt
 A plan holds named specs, and a spec covers one or many phases. A phase names its specs and has a testable outcome and
 an exit check. A card sits in one phase, with an outcome, a check, blockers and at least one task.
 
+## See your plans
+
+The plugin depends on `runtime-core`, the local Runtime console, from the same marketplace. It needs Node 22.15 or newer.
+
+Start a new Claude Code session, open `http://localhost:7747` and choose Plans. The page lists your plans with the cards
+in flight first, and lets you edit, reorder, release and drop cards and archive a plan. It reads the same `rowhouse.db`
+on your laptop. Without `runtime-core`, no page server starts and the rest of Rowhouse works as before.
+
 ## Back up or move your plans
 
 Stop every session using it, then copy the `db` folder and keep its mode at 700.

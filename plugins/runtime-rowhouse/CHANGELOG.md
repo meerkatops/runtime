@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.8
+
+- A Plans page in the Runtime console at `http://localhost:7747`: every plan, its phases and cards, who holds each one, and the edits a plan needs.
+- The plugin now depends on `runtime-core` 2.13 or newer, and starts the page's local server when a session opens.
+
 ## 0.4.7
 
 - A plan holds named specs (`add_spec`, `update_spec`, `read_spec {plan, spec}`); a phase names the specs it serves with `specs`, and one spec can cover many phases.
@@ -12,8 +17,6 @@
 
 - The writing pack ships: the `spec-writer`, `phase-writer` and `todo-writer` skills and the `outcome-oracle` agent.
 - The `rowhouse` skill says how to use each part, from plan and spec to landing.
-- A plan holds named specs (`add_spec`, `update_spec`, `read_spec`), and a phase names the specs it serves.
-- `add_card` takes the card's tasks in the same call.
 
 ## 0.4.5
 
