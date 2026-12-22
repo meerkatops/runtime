@@ -121,6 +121,34 @@ var cardUrl = (base, card) => `${base}/cards/${encodeURIComponent(card)}`;
 // src/in-flight.tsx
 var import_frame2 = __toESM(require_frame(), 1);
 
+// src/card-actions.tsx
+var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+function CardActions(props) {
+  const { card, manage } = props;
+  const id = card.id;
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "form-row", style: { marginTop: "var(--space-1)" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-agentic-control-id": "rowhouse.card.tasks", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
+      manage.open({ kind: "tasks", card });
+    }, children: [
+      "Tasks ",
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tnum", children: [
+        card.tasks.done,
+        "/",
+        card.tasks.total
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-agentic-control-id": "rowhouse.card.edit", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
+      manage.open({ kind: "card", card });
+    }, children: "Edit" }),
+    card.holder === null ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-agentic-control-id": "rowhouse.card.release", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
+      manage.open({ kind: "release", card });
+    }, children: "Release" }),
+    card.state === "dropped" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-agentic-control-id": "rowhouse.card.drop", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
+      manage.open({ kind: "drop", card });
+    }, children: "Drop" })
+  ] });
+}
+
 // src/parts.tsx
 var import_frame = __toESM(require_frame(), 1);
 
@@ -133,14 +161,14 @@ var todoWords = (todo) => todo.total === 0 ? "No todo" : `${String(todo.ticked)}
 var name = (row) => row.title ?? row.id;
 
 // src/parts.tsx
-var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 function Refusal(props) {
   if (props.text === void 0) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { whiteSpace: "pre-wrap", marginTop: "var(--space-2)" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_frame.Banner, { severity: "critical", message: props.text }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { style: { whiteSpace: "pre-wrap", marginTop: "var(--space-2)" }, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_frame.Banner, { severity: "critical", message: props.text }) });
 }
 function Loading(props) {
-  if (props.error !== void 0) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Refusal, { text: props.error });
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "tb-faint", role: "status", children: [
+  if (props.error !== void 0) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Refusal, { text: props.error });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "tb-faint", role: "status", children: [
     "Loading ",
     props.what,
     "\u2026"
@@ -148,58 +176,37 @@ function Loading(props) {
 }
 function CardName(props) {
   const { card } = props;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: name(card) }),
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: name(card) }),
       " ",
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tb-path", children: card.id })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tb-path", children: card.id })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "var(--text-mid)", maxWidth: "62ch" }, children: card.outcome ?? "No outcome written" })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { style: { color: "var(--text-mid)", maxWidth: "62ch" }, children: card.outcome ?? "No outcome written" })
   ] });
 }
 function StateWord(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { whiteSpace: "nowrap", color: props.state === "in_flight" ? "var(--status-live-text)" : void 0 }, children: CARD_STATE[props.state] });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { style: { whiteSpace: "nowrap", color: props.state === "in_flight" ? "var(--status-live-text)" : void 0 }, children: CARD_STATE[props.state] });
 }
 function HolderWords(props) {
-  if (props.holder === null) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tb-faint", children: "None" });
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: props.holder.agent }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tb-faint tnum", children: [
+  if (props.holder === null) return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tb-faint", children: "None" });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { children: props.holder.agent }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tb-faint tnum", children: [
       "since ",
       when(props.holder.since)
     ] })
   ] });
 }
-
-// src/card-actions.tsx
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-function CardActions(props) {
-  const { card, manage } = props;
-  const release = useWrite(manage.done);
-  const id = card.id;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "form-row", style: { marginTop: "var(--space-1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { "data-agentic-control-id": "rowhouse.card.tasks", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
-        manage.open({ kind: "tasks", card });
-      }, children: [
-        "Tasks ",
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "tnum", children: [
-          card.tasks.done,
-          "/",
-          card.tasks.total
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "data-agentic-control-id": "rowhouse.card.edit", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
-        manage.open({ kind: "card", card });
-      }, children: "Edit" }),
-      card.holder === null ? null : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "data-agentic-control-id": "rowhouse.card.release", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", disabled: release.busy, onClick: () => {
-        release.send(`${cardUrl(manage.base, id)}/release`);
-      }, children: "Release" }),
-      card.state === "dropped" ? null : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { "data-agentic-control-id": "rowhouse.card.drop", "data-agentic-control-value": id, type: "button", className: "tb-chipbtn", onClick: () => {
-        manage.open({ kind: "drop", card });
-      }, children: "Drop" })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Refusal, { text: release.refusal })
+function HolderNote(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { children: [
+    props.holder.agent,
+    " has held ",
+    props.card,
+    " since ",
+    when(props.holder.since),
+    ". ",
+    props.effect
   ] });
 }
 
@@ -239,6 +246,7 @@ var BOX = { width: "100%", background: "var(--bg-focus)", color: "var(--text-str
 function FieldsForm(props) {
   const [typed, setTyped] = (0, import_react2.useState)({});
   const values = Object.fromEntries(props.fields.map((f) => [f.key, typed[f.key] ?? f.initial ?? ""]));
+  const blank = props.fields.some((f) => f.required === true && (typed[f.key] ?? f.initial ?? "").trim() === "");
   const submit = (e) => {
     e.preventDefault();
     props.onSubmit(values);
@@ -248,6 +256,7 @@ function FieldsForm(props) {
       const shared = {
         "data-agentic-control-id": f.controlId,
         value: values[f.key],
+        "aria-required": f.required,
         style: BOX,
         onChange: (e) => {
           setTyped((was) => ({ ...was, [f.key]: e.target.value }));
@@ -258,7 +267,7 @@ function FieldsForm(props) {
         f.long === true ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("textarea", { rows: 4, ...shared }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ...shared })
       ] }, f.key);
     }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { "data-agentic-control-id": props.controlId, type: "submit", className: "btn-primary", disabled: props.busy, children: props.submit }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { "data-agentic-control-id": props.controlId, type: "submit", className: "btn-primary", disabled: props.busy || blank, children: props.submit }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Refusal, { text: props.refusal })
   ] });
 }
@@ -266,13 +275,14 @@ function FieldsForm(props) {
 // src/edit-forms.tsx
 var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var REASON = { key: "reason", label: "Reason" };
+var overHold = (held) => held ? { over_hold: true } : {};
 function EditForm(props) {
   const write = useWrite(props.done);
   const [unchanged, setUnchanged] = (0, import_react3.useState)(void 0);
   const save = (values) => {
     const changed = props.fields.filter((f) => values[f.key] !== (f.initial ?? ""));
     setUnchanged(changed.length === 0 ? "Change a field first." : void 0);
-    if (changed.length > 0) write.send(props.url, Object.fromEntries([...changed, props.reason].map((f) => [f.key, values[f.key]])));
+    if (changed.length > 0) write.send(props.url, { ...Object.fromEntries([...changed, props.reason].map((f) => [f.key, values[f.key]])), ...props.extra });
   };
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FieldsForm, { controlId: props.controlId, fields: [...props.fields, props.reason], submit: "Save", busy: write.busy, refusal: unchanged ?? write.refusal, onSubmit: save });
 }
@@ -287,7 +297,10 @@ function EditCard(props) {
     { key: "check", controlId: "rowhouse.card.edit.check", label: "Check", initial: card.check ?? "", long: true },
     { key: "why", controlId: "rowhouse.card.edit.why", label: "Why", initial: data.why ?? "", long: true }
   ];
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(EditForm, { controlId: "rowhouse.card.edit.submit", reason: { ...REASON, controlId: "rowhouse.card.edit.reason" }, url: `${url}/update`, fields, done: props.done });
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    card.holder === null ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HolderNote, { holder: card.holder, card: "this card", effect: "They keep it; your change is made while they hold it." }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(EditForm, { controlId: "rowhouse.card.edit.submit", reason: { ...REASON, controlId: "rowhouse.card.edit.reason" }, url: `${url}/update`, fields, extra: overHold(card.holder !== null), done: props.done })
+  ] });
 }
 function EditPhase(props) {
   const { phase } = props;
@@ -298,18 +311,35 @@ function EditPhase(props) {
   ];
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(EditForm, { controlId: "rowhouse.phase.edit.submit", reason: { ...REASON, controlId: "rowhouse.phase.edit.reason" }, url: `${props.base}/phases/${encodeURIComponent(phase.id)}/update`, fields, done: props.done });
 }
+function ReleaseCard(props) {
+  const { card } = props;
+  const write = useWrite(props.done);
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    card.holder === null ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HolderNote, { holder: card.holder, card: "this card", effect: "That session will lose the card and may still be working on it." }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FieldsForm, { controlId: "rowhouse.card.release.submit", fields: [{ ...REASON, label: "Reason (required)", controlId: "rowhouse.card.release.reason", required: true }], submit: "Release card", busy: write.busy, refusal: write.refusal, onSubmit: (v) => {
+      write.send(`${cardUrl(props.base, card.id)}/release`, { ...v, ...overHold(card.holder !== null) });
+    } })
+  ] });
+}
 function DropCard(props) {
   const write = useWrite(props.done);
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FieldsForm, { controlId: "rowhouse.card.drop.submit", fields: [{ ...REASON, controlId: "rowhouse.card.drop.reason" }], submit: "Drop card", busy: write.busy, refusal: write.refusal, onSubmit: (v) => {
-    write.send(`${cardUrl(props.base, props.card.id)}/drop`, v);
-  } });
+  const { holder } = props.card;
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    holder === null ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HolderNote, { holder, card: "this card", effect: "That session loses the card." }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FieldsForm, { controlId: "rowhouse.card.drop.submit", fields: [{ ...REASON, controlId: "rowhouse.card.drop.reason" }], submit: "Drop card", busy: write.busy, refusal: write.refusal, onSubmit: (v) => {
+      write.send(`${cardUrl(props.base, props.card.id)}/drop`, v);
+    } })
+  ] });
 }
 function SaveOrder(props) {
   const write = useWrite(props.done);
+  const ids = props.cards.map((c) => c.id);
+  const held = props.cards.some((c) => c.holder !== null);
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ol", { children: props.cards.map((id) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: "tb-path", children: id }, id)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ol", { children: ids.map((id) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("li", { className: "tb-path", children: id }, id)) }),
+    props.cards.map((c) => c.holder === null ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HolderNote, { holder: c.holder, card: c.id, effect: "They keep it." }, c.id)),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FieldsForm, { controlId: "rowhouse.order.submit", fields: [{ ...REASON, controlId: "rowhouse.order.reason" }], submit: "Save order", busy: write.busy, refusal: write.refusal, onSubmit: (v) => {
-      write.send(`${props.base}/reorder`, { ...v, cards: props.cards });
+      write.send(`${props.base}/reorder`, { ...v, cards: ids, ...overHold(held) });
     } })
   ] });
 }
@@ -363,6 +393,8 @@ function title(panel) {
       return `Tasks of ${name(panel.card)}`;
     case "card":
       return `Edit ${name(panel.card)}`;
+    case "release":
+      return `Release ${name(panel.card)}`;
     case "drop":
       return `Drop ${name(panel.card)}`;
     case "phase":
@@ -380,6 +412,8 @@ function Body(props) {
       return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TasksPanel, { base, card: panel.card.id, changed: props.changed });
     case "card":
       return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(EditCard, { base, card: panel.card, done });
+    case "release":
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ReleaseCard, { base, card: panel.card, done });
     case "drop":
       return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(DropCard, { base, card: panel.card, done });
     case "phase":
@@ -461,7 +495,7 @@ function PhaseSection(props) {
     !changed ? null : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "form-row", style: { marginTop: "var(--space-2)" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { role: "status", children: "Order not saved." }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { "data-agentic-control-id": "rowhouse.order.save", "data-agentic-control-value": phase.id, type: "button", className: "btn-primary", onClick: () => {
-        manage.open({ kind: "reorder", phase: phase.id, cards: ids });
+        manage.open({ kind: "reorder", phase: phase.id, cards: rows });
       }, children: "Save order" }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { "data-agentic-control-id": "rowhouse.order.discard", "data-agentic-control-value": phase.id, type: "button", className: "tb-chipbtn", onClick: () => {
         order.set(void 0);
