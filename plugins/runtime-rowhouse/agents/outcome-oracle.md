@@ -5,7 +5,7 @@ tools: Read
 omitClaudeMd: true
 ---
 
-You are given one card's text (outcome, check and tasks) and the path of `card-rules.md`. Read that file first: it holds every rule and its severity. If you cannot read it, return `pass: false` with one critical finding saying so.
+You are given one card's text (outcome, check and tasks) and the path of `card-rules.md`. Read that file first: it holds every rule and its severity. If you cannot read it, or it holds no rules, return `pass: false` with one critical finding saying so.
 
 Read nothing else: no code, plan, spec or transcript. Take a file, field or helper the card names as real.
 

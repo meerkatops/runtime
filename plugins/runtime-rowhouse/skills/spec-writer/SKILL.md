@@ -17,16 +17,16 @@ Read what the person has already said. Where why, what, who or good is unanswere
 - What does it do? Who uses it?
 - What does good look like?
 
-*Good* is answered only when an outsider could observe it; keep asking past any adjective. That sentence is the spec's outcome, and /phase-writer turns it into exit checks. Unanswered, it stays Open.
+*Good* is answered only when an outsider could observe it; keep asking past any adjective. That sentence is the spec's outcome. Unanswered, it stays Open.
 
 ## Sections
 
-Headline · Customer moment · Problem · Outcome · Success signal · Not doing · Decisions · Open questions · Features
+Headline · Customer moment · Problem · Outcome · Success signal · Not doing · Decisions · Open questions · Features · Exit criteria
 
-A section nobody answered stays open; never fill it with a guess. Features are the things a person could try and get a yes or no from, so that no idea lives only in prose. Open questions also hold the choices /phase-writer brings back for the person to make.
+Leave an unanswered section open; never guess. Features are the things a person could try and get a yes or no from, so that no idea lives only in prose. Exit criteria are what must be true to call it done, one testable sentence a line, numbered `E1.`, `E2.`; a number never moves to another criterion. Open questions also hold the choices /phase-writer brings back for the person to make.
 
 ## Save it
 
-Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and call `add_spec {plan, spec, title, body}`, the body in Markdown. Change a saved spec with `update_spec`.
+Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and call `add_spec {plan, spec, title, body}`, the body in Markdown. Change it with `update_spec`, which makes no version: save 1.1 or 2.0 with `save_spec_version` only when the person asks.
 
-**Done when** `read_spec {plan, spec}` returns it, it names no technology and its outcome is observable. Report the call and its result. Next: /phase-writer. If the outcome is still Open, save the spec anyway, report it not ready with the one question that would settle it, and stop before /phase-writer.
+**Done when** `read_spec {plan, spec}` returns it, it names no technology and its outcome is observable. Report pass or fail with what `read_spec` returned. Next: /phase-writer. If the outcome is still Open, save the spec anyway, report it not ready with the one question that would settle it, and stop before /phase-writer.

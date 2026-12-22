@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.14
+
+- Spec versions you control: editing a spec makes no version. `save_spec_version` saves the text as the next minor (1.1) or major (2.0) one, with a note; `list_spec_versions` lists them, `read_spec` reads one by `version_name`, and `restore_spec_version` brings one back. A spec you already have reads as 1.0.
+- A save can name the `expected_revision` it was edited from, and is refused when someone saved a newer text in between.
+- `list_cards` with `tags` gives each task its own tags, quote and source, and says how many matched when a long list is cut. `list_tags` can count one plan alone.
+- `spec-writer` numbers a spec's exit criteria (`E1.`), `phase-writer` puts each in one phase's check, and a card says which it covers.
+- Cards list in the order you added them until you reorder them. Before, they listed by id.
+- A card with a very long to-do list or deployment history opens in `read_card`. Before, it could be refused as too large.
+- `add_card` refuses an id that is `.` or `..` or holds a slash, which no link could open. A card that already has one still opens.
+
 ## 0.4.13
 
 - Deployment tracking: a plan names its own steps, such as local, dev, prod (`update_plan` with `steps`), and `record_step` says which cards reached one, whether it worked, failed or was rolled back, and when. Past deployments can be recorded too.
