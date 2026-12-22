@@ -6,15 +6,26 @@ import { ConsoleError } from "./errors.mjs";
 
 const PROTOCOL = "2025-06-18";
 const STDERR_KEPT = 500;
+const REASON_CHARS = 600;
 
 /**
  * @typedef {(name: string, args: Record<string, unknown>) => Promise<unknown>} Call
  * One tool call, answering its structuredContent.
  *
- * @typedef {object} Tools What a managing request needs beyond reading.
+ * @typedef {{ text: string, structured: any }} Read
+ * A read tool's text and its structured content, null when it gave none.
+ *
+ * @typedef {{ text: string, isError: boolean, structured: any }} Written
+ * A write's answer in Rowhouse's own words, a refusal included, and its structured content, null when it gave none.
+ *
+ * @typedef {object} Tools What a request needs beyond a tool's structured content.
  * @property {(name: string) => Promise<string[]>} required the arguments tools/list says `name` requires
  * @property {(name: string, args: Record<string, unknown>) => Promise<{ text: string, isError: boolean }>} run
  *   one tool call, answering in Rowhouse's own words, a refusal included
+ * @property {(name: string, args: Record<string, unknown>) => Promise<Written>} write
+ *   `run`, keeping the structured content that tells one refusal from another
+ * @property {(name: string, args: Record<string, unknown>) => Promise<Read>} read
+ *   one read tool call; a refusal is thrown as `refusal` makes it
  */
 
 /** Sends requests over `child` and settles each by its id; a dead child or the limit fails every one. */
@@ -56,9 +67,30 @@ function channel(child, limitMs) {
   return { request, notify: (method) => write({ method }), close };
 }
 
+/** Rowhouse refusing a read: 422 with its reason, cut to a bounded length. */
+export function refusal(name, said) {
+  return new ConsoleError("rowhouse_refused", `Rowhouse refused ${name}: ${[...said].slice(0, REASON_CHARS).join("")}`, 422);
+}
+
+/** A read's tools/call reply as its text parts and structured content. */
+function readOf(name, { error, result }) {
+  if (error !== undefined) throw refusal(name, String(error.message ?? "Rowhouse refused the call"));
+  if (result === undefined) throw new ConsoleError("rowhouse_bad_answer", `Rowhouse answered ${name} with no result.`, 502);
+  const text = (result.content ?? []).filter((part) => part.type === "text").map((part) => part.text).join("\n\n");
+  if (result.isError === true) throw refusal(name, text);
+  return { text, structured: result.structuredContent ?? null };
+}
+
 /** @returns {Tools} */
 function toolsOf(link) {
+  const write = async (name, args) => {
+    const reply = await link.request("tools/call", { name, arguments: args });
+    if (reply.error !== undefined) return { text: String(reply.error.message), isError: true, structured: null };
+    const text = (reply.result?.content ?? []).map((part) => part.text ?? "").join("\n").trim();
+    return { text, isError: reply.result?.isError === true, structured: reply.result?.structuredContent ?? null };
+  };
   return {
+    write,
     required: async (name) => {
       const reply = await link.request("tools/list", {});
       const tool = reply.result?.tools?.find((t) => t.name === name);
@@ -66,11 +98,10 @@ function toolsOf(link) {
       return tool.inputSchema?.required ?? [];
     },
     run: async (name, args) => {
-      const reply = await link.request("tools/call", { name, arguments: args });
-      if (reply.error !== undefined) return { text: String(reply.error.message), isError: true };
-      const text = (reply.result?.content ?? []).map((part) => part.text ?? "").join("\n").trim();
-      return { text, isError: reply.result?.isError === true };
+      const { text, isError } = await write(name, args);
+      return { text, isError };
     },
+    read: async (name, args) => readOf(name, await link.request("tools/call", { name, arguments: args })),
   };
 }
 

@@ -5,12 +5,13 @@ export class ConsoleError extends Error {
    * @param {string} code
    * @param {string} reason
    * @param {number} status
-   * @param {ErrorOptions} [options]
+   * @param {ErrorOptions & { details?: Record<string, unknown> }} [options] `details` are more fields of the answer
    */
   constructor(code, reason, status, options) {
     super(reason, options);
     this.name = "ConsoleError";
     this.code = code;
     this.status = status;
+    this.details = options?.details;
   }
 }
