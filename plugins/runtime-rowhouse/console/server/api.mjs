@@ -1,17 +1,18 @@
 // The loopback HTTP face: only Core's shell may call it, a write only from the shell's own page, and every
-// refusal is JSON with a reason.
+// refusal is JSON with a reason. The shared page's reads under /api/rowhouse/ answer refusals in their own shape.
 import { actionAt, runAction } from "./actions.mjs";
 import { readBody } from "./body.mjs";
 import { ConsoleError } from "./errors.mjs";
 import { cardDetail, planDetail, planSummaries } from "./plans.mjs";
 import { withRowhouse } from "./rowhouse.mjs";
+import { SHARED_PREFIX, sharedFailure, sharedReadAt } from "./shared.mjs";
 
 /** Under the shell's 10 s wait for a first byte. */
 const LIMIT_MS = 8_000;
 
-function send(res, status, body) {
+function send(res, status, body, headers = {}) {
   const text = JSON.stringify(body);
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(text), "cache-control": "no-store" });
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(text), "cache-control": "no-store", ...headers });
   res.end(text);
 }
 
@@ -37,9 +38,26 @@ function allow(req, method) {
   if (req.method !== method) throw new ConsoleError("method_not_allowed", `This path takes ${method}.`, 405);
 }
 
+/** The request's path and query; one that is no URL, such as `//`, is refused. */
+function urlOf(req) {
+  try {
+    return new URL(req.url ?? "/", "http://rowhouse.invalid");
+  } catch (cause) {
+    throw new ConsoleError("bad_request", "The request's path could not be read.", 400, { cause });
+  }
+}
+
+/** One of the shared page's reads, and the tool it asks. */
+function sharedRoute(req, { pathname, searchParams }) {
+  const { tool, answer, args } = sharedReadAt(pathname);
+  allow(req, "GET");
+  const given = args(searchParams);
+  const work = (_call, tools) => answer(tools.read, given);
+  return { tool, work };
+}
+
 /** What the request asks for, as work for one Rowhouse process. A write's body is read first. */
-async function route(req) {
-  const { pathname } = new URL(req.url ?? "/", "http://rowhouse.invalid");
+async function route(req, pathname) {
   const match = /^\/api\/plans(?:\/([^/]+))?$/.exec(pathname);
   if (match !== null) {
     allow(req, "GET");
@@ -57,8 +75,19 @@ async function route(req) {
   if (found === undefined) throw new ConsoleError("not_found", `Rowhouse has nothing at ${pathname}.`, 404);
   allow(req, "POST");
   const ids = found.ids.map(decoded);
-  const body = await readBody(req);
+  const body = await readBody(req, found.action.maxBytes);
   return (_call, tools) => runAction(tools, found.action, ids, body);
+}
+
+/** Answers a refusal or a failure, as the path's page reads it. */
+function sendFailure(res, err, pathname, tool) {
+  const known = err instanceof ConsoleError;
+  const status = known ? err.status : 500;
+  const code = known ? err.code : "console_failed";
+  const reason = err instanceof Error ? err.message : String(err);
+  if (!pathname.startsWith(SHARED_PREFIX)) return send(res, status, { ok: false, error: code, reason, ...(known ? err.details : {}) });
+  const failed = sharedFailure({ status, code, reason, tool });
+  return send(res, failed.status, failed.body, failed.headers);
 }
 
 /**
@@ -69,17 +98,16 @@ async function route(req) {
 export function apiHandler(options) {
   const { program, limitMs = LIMIT_MS } = options;
   return async (req, res) => {
+    let url;
+    let tool;
     try {
       await admit(req, options);
-      const work = await route(req);
-      send(res, 200, await withRowhouse({ program, limitMs }, work));
+      url = urlOf(req);
+      const asked = url.pathname.startsWith(SHARED_PREFIX) ? sharedRoute(req, url) : { tool: undefined, work: await route(req, url.pathname) };
+      tool = asked.tool;
+      send(res, 200, await withRowhouse({ program, limitMs }, asked.work));
     } catch (err) {
-      const known = err instanceof ConsoleError;
-      send(res, known ? err.status : 500, {
-        ok: false,
-        error: known ? err.code : "console_failed",
-        reason: err instanceof Error ? err.message : String(err),
-      });
+      sendFailure(res, err, url?.pathname ?? "", tool);
     }
   };
 }

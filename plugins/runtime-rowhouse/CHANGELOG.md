@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.15
+
+- `drop_card` and `archive_plan` no longer end another session's work unnoticed. When another session holds the card, its phase or any card of the plan, they are refused and name who holds it. Going ahead takes `over_hold: true` with a reason, which the plan's history keeps.
+- A refusal for a hold gives `holds_seen`. Send it back with `over_hold`, and the write goes ahead only while those same sessions hold the work; if someone else has taken it since, it is refused again with the new holder.
+- The writing skills are clearer where they were easy to misread: when a card's reason names exit criteria, how criteria are named in a plan with several specs, what to do after a refused merge, and how to save a spec without losing someone's newer edit.
+- `SECURITY.md` says to use the console page on a Mac only you sign in to.
+
 ## 0.4.14
 
 - Spec versions you control: editing a spec makes no version. `save_spec_version` saves the text as the next minor (1.1) or major (2.0) one, with a note; `list_spec_versions` lists them, `read_spec` reads one by `version_name`, and `restore_spec_version` brings one back. A spec you already have reads as 1.0.

@@ -5,7 +5,7 @@ description: Writes a Rowhouse plan's spec - what becomes true for a person and 
 
 # spec-writer
 
-A spec says why we are building this and what we hope to achieve, with all technology kept out. Work backwards: the outcome, what becomes true, then why it is worth the time, who it is for and what changes for them.
+A spec says why we are building this, with all technology kept out. Work backwards: the outcome, what becomes true, then why it is worth the time, who it is for and what changes for them.
 
 Write **one project spec** when a project starts: a page read in a minute or two. Add another named spec only for later scope the project spec does not cover, and name the spec it extends. One spec can cover many phases.
 
@@ -27,6 +27,6 @@ Leave an unanswered section open; never guess. Features are the things a person 
 
 ## Save it
 
-Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and call `add_spec {plan, spec, title, body}`, the body in Markdown. Change it with `update_spec`, which makes no version: save 1.1 or 2.0 with `save_spec_version` only when the person asks.
+Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and call `add_spec {plan, spec, title, body}`, the body in Markdown. Change it with `update_spec` and the `expected_revision` from `read_spec`; if refused as stale, read again and redo the change. An edit makes no version: save 1.1 or 2.0 with `save_spec_version` only when the person asks.
 
 **Done when** `read_spec {plan, spec}` returns it, it names no technology and its outcome is observable. Report pass or fail with what `read_spec` returned. Next: /phase-writer. If the outcome is still Open, save the spec anyway, report it not ready with the one question that would settle it, and stop before /phase-writer.
