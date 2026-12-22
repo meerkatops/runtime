@@ -1,6 +1,6 @@
 {
   "name": "runtime-rowhouse",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "description": "Rowhouse: build plans, cards and phases for agent sessions, kept on this laptop in one SQLite file. Starts empty.",
   "author": { "name": "Meerkat Holdings LLC" },
   "license": "Apache-2.0",
@@ -11,5 +11,19 @@
       "args": [],
       "type": "stdio"
     }
+  },
+  "dependencies": [{ "name": "runtime-core", "version": "^2.13" }],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/console/hook.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
