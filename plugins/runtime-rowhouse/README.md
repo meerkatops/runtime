@@ -38,7 +38,7 @@ If another plugin has a skill of the same name, use the full one, such as `/runt
 | `todo-writer` skill | Writes one card's build steps just before it is built. |
 | `outcome-oracle` agent | Judges each card: would its tasks alone make its outcome true? |
 
-A plan's spec covers all its phases, and a phase may add its own. A phase has a testable outcome and
+A plan holds named specs, and a spec covers one or many phases. A phase names its specs and has a testable outcome and
 an exit check. A card sits in one phase, with an outcome, a check, blockers and at least one task.
 
 ## Back up or move your plans

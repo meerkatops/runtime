@@ -1,9 +1,19 @@
 # Changelog
 
+## 0.4.7
+
+- A plan holds named specs (`add_spec`, `update_spec`, `read_spec {plan, spec}`); a phase names the specs it serves with `specs`, and one spec can cover many phases.
+- `add_phase` needs an outcome and a check, and `specs` once the plan has a named spec.
+- `add_card` takes the card's `tasks` and can `take` it in the same call; a card is never left empty.
+- Writer tokens are gone: no tool takes `written_by`.
+- Tool descriptions name only what this plugin ships.
+
 ## 0.4.6
 
 - The writing pack ships: the `spec-writer`, `phase-writer` and `todo-writer` skills and the `outcome-oracle` agent.
 - The `rowhouse` skill says how to use each part, from plan and spec to landing.
+- A plan holds named specs (`add_spec`, `update_spec`, `read_spec`), and a phase names the specs it serves.
+- `add_card` takes the card's tasks in the same call.
 
 ## 0.4.5
 
@@ -18,7 +28,6 @@
 - A card can name what it reuses (`reuses` on `add_card` and `update_card`); `read_card` shows it.
 - `list_cards` and `read_card` give a card's state and when it was started, completed and landed. Phases and cards are
   numbered.
-- `set_method_tokens` sets optional writer tokens; once set, guarded plan writes must pass one as `written_by`.
 - New commands: `rowhouse claim` checks out a named card and `rowhouse landed` records that it landed.
 - Clearer refusals: they name what is missing or which call to make next.
 

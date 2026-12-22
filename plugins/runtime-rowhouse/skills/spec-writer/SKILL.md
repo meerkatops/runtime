@@ -27,6 +27,6 @@ A section nobody answered stays open; never fill it with a guess. Features are t
 
 ## Save it
 
-Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and save it as the plan's spec with `update_plan {plan, head, spec, reason}`: head is one line, the headline and outcome; spec is the page. A phase that needs its own spec gets `update_phase {plan, phase, head, spec, reason}`. Calling it again replaces it; earlier versions stay readable.
+Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and call `add_spec {plan, spec, title, body}`, the body in Markdown. Change a saved spec with `update_spec`.
 
-**Done when** `read_spec {plan}` returns it, it names no technology and its outcome is observable. Report the call and its result. Next: /phase-writer.
+**Done when** `read_spec {plan, spec}` returns it, it names no technology and its outcome is observable. Report the call and its result. Next: /phase-writer.

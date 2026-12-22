@@ -12,9 +12,9 @@ Specs say what and why. Phases roll up to specs, cards to phases, tasks to cards
 ## The parts
 
 1. **Plan.** `list_plans` shows yours; `create_plan {name}` makes one. Pass `plan` on every other call.
-2. **Spec.** The plan's spec covers every phase: `update_plan {plan, head, spec, reason}` (head: one line, the headline and outcome; spec: the page). A phase that needs more gets its own: `update_phase {plan, phase, head, spec, reason}`. Read with `read_spec {plan}` or `read_spec {plan, phase}`. Written by /spec-writer.
-3. **Phase.** `add_phase {plan, phase, title, outcome, check}`: a testable outcome and its exit check, serving the plan's spec and its own if it has one. Written by /phase-writer.
-4. **Card.** `add_card {plan, phase, card, title, why, surface, outcome, check, blockers}` (blockers `""` for none), then at once one `add_task {plan, card, title}` per task: a card with no task reads empty. Written by /phase-writer.
+2. **Spec.** A plan holds named specs; a spec covers one phase or many. `add_spec {plan, spec, title, body}`, `update_spec` to change it, `read_spec {plan, spec}` to read it. Written by /spec-writer.
+3. **Phase.** `add_phase {plan, phase, title, outcome, check, specs: [..]}`: the spec or specs it serves, a testable outcome and its exit check. Written by /phase-writer.
+4. **Card.** One `add_card {plan, phase, card, outcome, check, blockers, tasks: [..], take?}` call: one phase, an outcome, a check, its blockers (`""` for none) and at least one task. `take: true` takes it at once. Written by /phase-writer.
 5. **Task.** A requirement the finished card meets, not a step. `add_task` adds one found later.
 
 The `outcome-oracle` agent judges each card before it's taken: would doing exactly its tasks make its outcome true?
