@@ -1,0 +1,15 @@
+runtime-core
+Copyright 2026 Meerkat Holdings LLC
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party fonts and icons, each under its own license:
+
+- Geist (dist/frame/fonts/geist/), Copyright 2024 The Geist Project Authors
+  (https://github.com/vercel/geist-font), under the SIL Open Font License 1.1; the text is
+  dist/frame/fonts/geist/OFL.txt.
+- DM Mono (dist/frame/fonts/dm-mono/), Copyright 2020 The DM Mono Project Authors
+  (https://github.com/googlefonts/dm-mono), under the SIL Open Font License 1.1; the text is
+  dist/frame/fonts/dm-mono/OFL.txt.
+- Material Symbols glyph outlines (dist/frame/symbols.js), Copyright Google LLC, under the
+  Apache License, Version 2.0.

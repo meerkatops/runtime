@@ -1,0 +1,16 @@
+{
+  "description": "Starts the local Runtime console in the background when a session opens. It never blocks the session and never prints.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/console.mjs\" --background",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

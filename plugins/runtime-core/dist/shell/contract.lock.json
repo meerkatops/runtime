@@ -1,0 +1,1312 @@
+{
+  "1.0": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase"
+    ],
+    "schema": "82a3f195eb111900d83808ce51aa33050e75113b46a72929f672305a42e26ddc",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.3.8",
+    "react": "19.2.8"
+  },
+  "1.1": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "groups",
+      "icons",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase"
+    ],
+    "schema": "68547dd57b02d492e4f248ffe6b9f700fe8397a06b2eecb123d41732ea41aae1",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "collapsesRail": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "what": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.svg$"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.3.8",
+    "react": "19.2.8"
+  },
+  "1.2": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "groups",
+      "icons",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase",
+      "workspace",
+      "projects"
+    ],
+    "schema": "68547dd57b02d492e4f248ffe6b9f700fe8397a06b2eecb123d41732ea41aae1",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "collapsesRail": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "what": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.svg$"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.4.2",
+    "react": "19.2.8"
+  },
+  "1.3": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "groups",
+      "icons",
+      "pickers",
+      "bell",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase",
+      "workspace",
+      "projects",
+      "picks"
+    ],
+    "schema": "2ac5b1ea807bca6c1e8cbc998a944b003cf3d8be72371636334a5feaac395e48",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "collapsesRail": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "what": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.svg$"
+          }
+        },
+        "pickers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "heading",
+              "none",
+              "options"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "heading": {
+                "type": "string",
+                "minLength": 1
+              },
+              "none": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "string",
+                "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+              },
+              "create": {
+                "type": "boolean"
+              },
+              "close": {
+                "type": "boolean"
+              },
+              "what": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bell": {
+          "type": "string",
+          "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.4.2",
+    "react": "19.2.8"
+  },
+  "1.4": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "groups",
+      "icons",
+      "pickers",
+      "bell",
+      "settings",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase",
+      "workspace",
+      "projects",
+      "picks"
+    ],
+    "schema": "c56ecccb9dac3be7de18d40e46320efe3c925062b2eff892b101340a86b88243",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "collapsesRail": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "what": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.svg$"
+          }
+        },
+        "pickers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "heading",
+              "none",
+              "options"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "heading": {
+                "type": "string",
+                "minLength": 1
+              },
+              "none": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "string",
+                "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+              },
+              "create": {
+                "type": "boolean"
+              },
+              "close": {
+                "type": "boolean"
+              },
+              "what": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bell": {
+          "type": "string",
+          "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+        },
+        "settings": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.4.2",
+    "react": "19.2.8"
+  },
+  "1.5": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "groups",
+      "icons",
+      "pickers",
+      "bell",
+      "settings",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase",
+      "workspace",
+      "projects",
+      "picks"
+    ],
+    "schema": "c56ecccb9dac3be7de18d40e46320efe3c925062b2eff892b101340a86b88243",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "collapsesRail": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "what": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.svg$"
+          }
+        },
+        "pickers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "heading",
+              "none",
+              "options"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "heading": {
+                "type": "string",
+                "minLength": 1
+              },
+              "none": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "string",
+                "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+              },
+              "create": {
+                "type": "boolean"
+              },
+              "close": {
+                "type": "boolean"
+              },
+              "what": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bell": {
+          "type": "string",
+          "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+        },
+        "settings": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.4.2",
+    "react": "19.3.1"
+  },
+  "1.6": {
+    "fields": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "groups",
+      "icons",
+      "pickers",
+      "bell",
+      "settings",
+      "routes",
+      "bundle",
+      "api"
+    ],
+    "required": [
+      "plugin",
+      "version",
+      "contractVersion",
+      "nav",
+      "routes",
+      "bundle"
+    ],
+    "shared": [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-runtime",
+      "next/link",
+      "next/navigation",
+      "@meerkatops/runtime-core/frame"
+    ],
+    "props": [
+      "slug",
+      "workspaceId",
+      "apiBase",
+      "workspace",
+      "projects",
+      "picks"
+    ],
+    "schema": "c56ecccb9dac3be7de18d40e46320efe3c925062b2eff892b101340a86b88243",
+    "rules": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "shell-manifest.schema.json",
+      "title": "shell-manifest.json",
+      "type": "object",
+      "required": [
+        "plugin",
+        "version",
+        "contractVersion",
+        "nav",
+        "routes",
+        "bundle"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "route",
+              "icon"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "collapsesRail": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "what": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+\\.svg$"
+          }
+        },
+        "pickers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "heading",
+              "none",
+              "options"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "heading": {
+                "type": "string",
+                "minLength": 1
+              },
+              "none": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "string",
+                "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+              },
+              "create": {
+                "type": "boolean"
+              },
+              "close": {
+                "type": "boolean"
+              },
+              "what": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bell": {
+          "type": "string",
+          "pattern": "^/(?!.*\\.\\.)[A-Za-z0-9._/-]*$"
+        },
+        "settings": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "type": "string"
+        }
+      }
+    },
+    "next": "16.4.6",
+    "react": "19.3.1"
+  }
+}

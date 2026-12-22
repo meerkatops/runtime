@@ -1,0 +1,10 @@
+{
+  "app": {
+    "[project]/app/[[...slug]]/page": [],
+    "[project]/app/_not-found/page": [],
+    "[project]/app/settings/page": []
+  },
+  "appUsingSizeAdjust": false,
+  "pages": {},
+  "pagesUsingSizeAdjust": false
+}

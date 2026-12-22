@@ -39,6 +39,11 @@
       "name": "runtime",
       "source": "./plugins/runtime",
       "description": "Exchange: chat between Claude Code sessions on this Mac. Local only: no account, no network."
+    },
+    {
+      "name": "runtime-core",
+      "source": "./plugins/runtime-core",
+      "description": "The local Runtime console: one page on this laptop, at http://127.0.0.1:7747, that draws each installed piece. No account, no sign-in, no network use"
     }
   ]
 }
