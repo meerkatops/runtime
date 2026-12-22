@@ -1,11 +1,11 @@
 ---
 name: rowhouse
-description: How to use a Rowhouse plan kept on this laptop, part by part - plan, spec, phase, card, task - then take a card, mark its tasks done, check it in and record its landing. Use when work comes from a Rowhouse plan, or when someone asks to plan work or how Rowhouse works.
+description: How to use a Rowhouse plan, part by part - plan, spec, phase, card, task - then take a card, mark its tasks done, check it in and record its landing. Use when work comes from a Rowhouse plan, or when someone asks to plan work or how Rowhouse works.
 ---
 
 # Rowhouse
 
-The server is `plugin:runtime-rowhouse:rowhouse`, over one SQLite file on this laptop. It starts with no plans.
+The server is `plugin:runtime-rowhouse:rowhouse`.
 
 ## The parts
 
@@ -13,7 +13,7 @@ The server is `plugin:runtime-rowhouse:rowhouse`, over one SQLite file on this l
 2. **Spec.** What becomes true and why. A plan holds one or more, by name. Written by /spec-writer.
 3. **Phase.** A step toward one or more specs, with a testable outcome and an exit check. Written by /phase-writer.
 4. **Card.** One sitting's work in a phase: an outcome, a check, its blockers and at least one task. Written by /phase-writer.
-5. **Task.** A requirement the finished card meets, not a step. `add_task` adds one found later; `kind: "decision"` records a choice.
+5. **Task.** A requirement the finished card meets, not a step. `add_task` adds one found later; `kind: "decision"` records a choice. A tag such as `call:YYYY-MM-DD` says which call it came from; to add one, or ask what is done from a call, see /phase-writer's `references/tags.md`.
 6. **Bugs card,** `<phase>-bugs`. Holds bugs found while building another card, one task each. Made with the first bug.
 7. **Lookback card,** `<phase>-lookback`. The phase's last card: run the exit check, then correct the spec, the docs and the cards ahead to match what was built.
 
