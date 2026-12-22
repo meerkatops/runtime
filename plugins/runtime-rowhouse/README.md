@@ -17,12 +17,29 @@ The plugin adds one MCP server, `rowhouse`, over stdin and stdout. There is no s
 use. Your plans are one SQLite file, `rowhouse.db`, in `$HOME/.rowhouse/db`, made empty on first use with mode 700.
 `ROWHOUSE_HOME` names another absolute folder to keep them in; the `db` folder is made inside it.
 
-1. `list_plans` lists zero plans. `create_plan` with a `name` makes the first.
-2. `add_phase`, `add_card` and `add_task` shape it.
-3. A spec is optional: `update_plan` with `spec` and `head` gives the plan one. Cards are handed out either way.
-4. `next_card` checks the next ready card out to the session; `mark_done` and `checkin_card` finish it.
+## Quick start
 
-The `rowhouse` skill walks a session through those steps.
+1. Install: `claude plugin install runtime-rowhouse`, then start a new session in your project.
+2. `/spec-writer`: say what you want to be true and why. It saves a spec in a new plan.
+3. `/phase-writer`: it writes the phases, cards and tasks from the spec.
+4. Take a card: ask your agent for the next card (`next_card`). It writes the build steps with `/todo-writer`, builds,
+   and marks each task done with its proof.
+5. Check it in: `checkin_card` with the build commit. Once the commit is on your main branch, `land` records it.
+
+If another plugin has a skill of the same name, use the full one, such as `/runtime-rowhouse:spec-writer`.
+
+## What is in the pack
+
+| Part | What it does |
+| --- | --- |
+| `rowhouse` skill | How to use each part: plan, spec, phase, card, task, and doing a card. |
+| `spec-writer` skill | Writes specs: what becomes true and why, with no technology. |
+| `phase-writer` skill | Writes phases, cards, outcomes and tasks from the specs. |
+| `todo-writer` skill | Writes one card's build steps just before it is built. |
+| `outcome-oracle` agent | Judges each card: would its tasks alone make its outcome true? |
+
+A plan's spec covers all its phases, and a phase may add its own. A phase has a testable outcome and
+an exit check. A card sits in one phase, with an outcome, a check, blockers and at least one task.
 
 ## Back up or move your plans
 
