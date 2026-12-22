@@ -1,0 +1,4 @@
+# runtime-core's bundled npm packages and its built pages: public packages at their lockfile checksums, and Next's output.
+# The plugin's own code (dist/, scripts/, hooks/, examples/) is scanned.
+plugins/runtime-core/node_modules/
+plugins/runtime-core/.next/
