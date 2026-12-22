@@ -9,11 +9,9 @@ description: Writes one Rowhouse card's build steps just before it is built, in 
 2. Before writing a step, search the code for what already does it, or part of it.
 3. Write the steps in build order, a producer before its consumer, one per line:
 
-   `- [ ] <what it does> · <minutes> · <file and function it fills> · <reuses file#name, or new: why nothing fits>`
-
-   Price each step by the files it changes, never a flat number.
+   `- [ ] <what it does> · <file and function it fills> · <reuses file#name, or new: why nothing fits>`
 4. A step that adds a setting names its key and default. Anything the card needs before code can start (an environment variable, a database, a permission) goes first, under a `Needs:` heading, as its own checkbox.
-5. If the steps show two parts that share no context, or far more than one sitting's work, say so and split the card (see /phase-writer) before building.
-6. Save with `update_todo` (`card`, `todo`, `agent`, `session`). Only the session holding the card can write it. Tick each step as you finish it, by saving again: `checkin_card` refuses unticked steps.
+5. Size the steps from the start and finish times `read_card` shows on similar finished cards; with none, write "size unknown" and split only parts that share no context. A card aims for 40 to 60. Up to 75, go ahead. Up to 120, go ahead and say why in the todo. Over 120, or two parts that share no context: stop and split the card with /phase-writer.
+6. Save with `update_todo` (`card`, `todo`, `agent`, `session`). Only the session holding the card can write it: if it is refused, take the card with `checkout_card` and save again. Tick each step as you finish it, by saving again: `checkin_card` refuses unticked steps.
 
-**Done when** `read_card` shows the todo, every task maps to a step and every step has all four fields. A task no step can meet goes back to /phase-writer, named. Report pass or fail with what you read.
+**Done when** `read_card` shows the todo, every task maps to a step, every build step has all three fields and each `Needs:` item names what is needed. A task no step can meet, or a choice nobody has made, goes back to /phase-writer, named. Report pass or fail with what you read. On a pass, build the steps in order, ticking each. Then run the card's check on the finished work; only when it passes, finish the card by the /rowhouse skill's steps 4 to 6: mark, check in, land.

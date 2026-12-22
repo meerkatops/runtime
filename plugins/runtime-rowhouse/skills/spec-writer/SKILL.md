@@ -23,10 +23,10 @@ Read what the person has already said. Where why, what, who or good is unanswere
 
 Headline · Customer moment · Problem · Outcome · Success signal · Not doing · Decisions · Open questions · Features
 
-A section nobody answered stays open; never fill it with a guess. Features are the things a person could try and get a yes or no from, so that no idea lives only in prose.
+A section nobody answered stays open; never fill it with a guess. Features are the things a person could try and get a yes or no from, so that no idea lives only in prose. Open questions also hold the choices /phase-writer brings back for the person to make.
 
 ## Save it
 
 Show the draft. Then pick the plan (`list_plans`, or `create_plan {name}`) and call `add_spec {plan, spec, title, body}`, the body in Markdown. Change a saved spec with `update_spec`.
 
-**Done when** `read_spec {plan, spec}` returns it, it names no technology and its outcome is observable. Report the call and its result. Next: /phase-writer.
+**Done when** `read_spec {plan, spec}` returns it, it names no technology and its outcome is observable. Report the call and its result. Next: /phase-writer. If the outcome is still Open, save the spec anyway, report it not ready with the one question that would settle it, and stop before /phase-writer.

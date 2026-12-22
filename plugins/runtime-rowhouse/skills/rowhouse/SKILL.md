@@ -7,29 +7,25 @@ description: How to use a Rowhouse plan kept on this laptop, part by part - plan
 
 The server is `plugin:runtime-rowhouse:rowhouse`, over one SQLite file on this laptop. It starts with no plans.
 
-Specs say what and why. Phases roll up to specs, cards to phases, tasks to cards. Every phase and card has an outcome that can fail.
-
 ## The parts
 
 1. **Plan.** `list_plans` shows yours; `create_plan {name}` makes one. Pass `plan` on every other call.
-2. **Spec.** A plan holds named specs; a spec covers one phase or many. `add_spec {plan, spec, title, body}`, `update_spec` to change it, `read_spec {plan, spec}` to read it. Written by /spec-writer.
-3. **Phase.** `add_phase {plan, phase, title, outcome, check, specs: [..]}`: the spec or specs it serves, a testable outcome and its exit check. Written by /phase-writer.
-4. **Card.** One `add_card {plan, phase, card, outcome, check, blockers, tasks: [..], take?}` call: one phase, an outcome, a check, its blockers (`""` for none) and at least one task. `take: true` takes it at once. Written by /phase-writer.
-5. **Task.** A requirement the finished card meets, not a step. `add_task` adds one found later.
-
-The `outcome-oracle` agent judges each card before it's taken: would doing exactly its tasks make its outcome true?
+2. **Spec.** What becomes true and why. A plan holds one or more, by name. Written by /spec-writer.
+3. **Phase.** A step toward one or more specs, with a testable outcome and an exit check. Written by /phase-writer.
+4. **Card.** One sitting's work in a phase: an outcome, a check, its blockers and at least one task. Written by /phase-writer.
+5. **Task.** A requirement the finished card meets, not a step. `add_task` adds one found later; `kind: "decision"` records a choice.
+6. **Bugs card,** `<phase>-bugs`. Holds bugs found while building another card, one task each. Made with the first bug.
+7. **Lookback card,** `<phase>-lookback`. The phase's last card: run the exit check, then correct the spec, the docs and the cards ahead to match what was built.
 
 ## Doing a card
 
 Every take needs `agent` (a name a person reads), `session` (in Claude Code, `echo $CLAUDE_CODE_SESSION_ID`; else any id you keep all session) and `spawned_by` (the spawning session's id, or `owner`). Pass `agent` and `session` on later writes too.
 
-1. **Take it.** `next_card` gives the next ready card, or the one you hold. `checkout_card {card}` takes a named one.
-2. **Write the steps** with /todo-writer, just before building. It saves them with `update_todo`.
-3. **Build**, ticking each step.
+1. **Take it.** `next_card` gives the next ready card, or the one you hold. `checkout_card {card}` takes a named one; `release_card` gives it back. If nobody has said the `outcome-oracle` agent passed this card, run it now as /phase-writer step 5 says; on a fail, fix the card there before building.
+2. **Write the steps** with /todo-writer, just before building.
+3. **Build**, ticking each step. Fix a bug in this card's work here. Put any other on the phase's bugs card with `add_task`; if there is none yet, make it from /phase-writer's `references/bugs-and-lookback.md`.
 4. **Mark.** `mark_done {task, proof}`: the check you ran and its result.
 5. **Check in.** `checkin_card {card, sha}` with the build commit. Every task must be done and every step ticked.
-6. **Land.** Once the commit is on your main branch, `land {card, sha}` records it.
+6. **Land.** Merge the way your project does, reviews and checks included; never push to main to skip them. Then `land {card, sha}` records the commit on main.
 
-When a phase's last card is checked in, the phase reads completed: run its exit check, and add a card for anything that fails. So add all a phase's cards before building any.
-
-Also: `read_card`, `list_cards`, `list_phases`, and `release_card` to give a card back.
+A phase reads completed when its last card is checked in, so add every card but the bugs card before building any.
