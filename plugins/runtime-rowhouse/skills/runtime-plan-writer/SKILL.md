@@ -1,23 +1,22 @@
 ---
 name: runtime-plan-writer
-description: Writes and updates a whole Rowhouse plan, its phases, outcomes, checks, cards and tasks, from its spec, then grades it. The one skill to call for a plan. Use for a new plan, to add a phase or a card, when findings become cards, or to clean up a plan that already exists, and on "write the plan", "update the plan", "add a card" or "fix this plan".
+description: Writes and updates a Rowhouse plan, its phases, cards and tasks, from its spec, then grades it. The one skill to call for a plan. Use for a new plan, to add a phase or a card, when findings become cards, or to clean up a plan, and on "write the plan", "update the plan" or "fix this plan".
 ---
 
 # runtime-plan-writer
-
-Every phase, card and task enters the plan through this skill, never by hand, so each one is judged.
 
 - **A new plan or phase:** the steps below.
 - **A card or task for a plan that exists:** [add one](references/add-one.md).
 - **`cleanup <plan>`, or a plan that needs fixing:** [cleanup](references/cleanup.md).
 
 1. **Read** the specs with `read_spec {plan, spec}`; with none, run /runtime-spec-writer first. Then read the code the work touches.
-2. **Phases,** in build order, each with `add_phase`, naming the specs it serves in `specs`:
-   - `outcome`: one plain sentence from the spec: who, what they do, what they see;
-   - `check`: what an outsider does and sees that proves it. A test or lint command alone is refused. Write each of the spec's numbered exit criteria as a line, `E1: <its exact words>`, in exactly one phase; in a plan with several specs, `<spec> E1: ...`.
+2. **Phases,** in [two parts](references/two-parts.md): prove it works, then strengthen it. Add each in build order with `add_phase`, naming the specs it serves in `specs`:
+   - `title`, numbered: `Make it work: 1. ...` for the fewest phases that let a person use the real thing start to finish; then `Make it stronger: 4. ...` for hardening, scale, billing and polish, which waits until the first part is declared working;
+   - `outcome`: one sentence a 4th grader understands: who, what they do, what they see. The last Make it work phase's starts "It works when";
+   - `check`: what an outsider does and sees that proves it, never just a test command. Each of the spec's numbered exit criteria is a line, `E1: <its exact words>`, in exactly one phase; with several specs, `<spec> E1: ...`.
 3. **Cards.** Read [whole-picture](references/whole-picture.md), then make one card per home, sized by [card-size](references/card-size.md). Add each in build order with `add_card`:
    - `outcome`, `check` and `tasks`: written to [card-rules](references/card-rules.md);
-   - `why`: why it is built; when the card delivers criteria from its phase's check, it opens `Covers E1, E2.`;
+   - `why`: opens `Covers E1, E2.` when it delivers criteria from its phase's check;
    - `blockers`: every card that must finish first, or `""`;
    - from call or meeting notes: tag each task with its call, as [tags](references/tags.md) says.
 

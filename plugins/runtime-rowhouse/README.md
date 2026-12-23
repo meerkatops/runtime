@@ -23,6 +23,8 @@ use. Your plans are one SQLite file, `rowhouse.db`, in `$HOME/.rowhouse/db`, mad
 2. `/runtime-spec-writer`: say what you want to be true and why. It saves a spec in a new plan.
 3. `/runtime-plan-writer`: it reads your code, then writes the phases, cards and tasks from the spec, and grades the
    plan. It makes the choices that only code depends on, and asks you about the ones people would notice.
+   The plan comes in two parts: "Make it work", the fewest steps to something a person can really use, then "Make it
+   stronger". The last "Make it work" step says "It works when", so you know when you are there.
 4. Take a card: ask your agent for the next card (`next_card`). It writes the build steps with `/runtime-todo-writer`, builds,
    and marks each task done with its proof.
 5. Check it in: `checkin_card` with the build commit. Once the commit is on your main branch, `land` records it.

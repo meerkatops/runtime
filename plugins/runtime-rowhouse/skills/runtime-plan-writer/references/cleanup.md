@@ -11,7 +11,8 @@ This makes a plan buildable without changing what the person asked for.
    - an outcome, check or task that is unclear: say the same thing plainly;
    - tasks a card needs to reach the outcome it already has;
    - the order of cards and tasks, so each follows what it waits on;
-   - numbers typed into titles, and missing `Covers E1.` lines.
+   - numbers typed into card and task titles, and missing `Covers E1.` lines;
+   - a phase's title and outcome, put in the [two parts](two-parts.md) form and in plain words, when all its cards belong to one part. When they don't, list the split for the person.
 5. **Never by yourself:** change the spec, its criteria, a person's quoted words or what a card delivers; add, merge or drop a phase or card; drop a task; or invent something to clear a fail.
 6. **List the rest for the person,** one line each: where, what is wrong, what you recommend. Lead with the one that blocks the most work.
 7. **Judge** each changed card with the `outcome-oracle` agent, then grade again.
