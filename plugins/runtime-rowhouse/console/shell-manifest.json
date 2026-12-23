@@ -8,7 +8,8 @@
       "route": "/plans",
       "icon": "list",
       "section": "the workspace",
-      "what": "every Rowhouse plan, with the cards in flight first"
+      "what": "every Rowhouse plan, with the cards in flight first",
+      "collapsesRail": true
     }
   ],
   "routes": ["/plans", "/plans/:plan"],

@@ -1,7 +1,7 @@
 // The loopback HTTP face: only Core's shell may call it, a write only from the shell's own page, and every
 // refusal is JSON with a reason. The shared page's reads under /api/rowhouse/ answer refusals in their own shape.
 import { actionAt, runAction } from "./actions.mjs";
-import { readBody } from "./body.mjs";
+import { discardBody, readBody } from "./body.mjs";
 import { ConsoleError } from "./errors.mjs";
 import { cardDetail, planDetail, planSummaries } from "./plans.mjs";
 import { withRowhouse } from "./rowhouse.mjs";
@@ -10,10 +10,17 @@ import { SHARED_PREFIX, sharedFailure, sharedReadAt } from "./shared.mjs";
 /** Under the shell's 10 s wait for a first byte. */
 const LIMIT_MS = 8_000;
 
+/** Answers as JSON. One answered before its body was all read also hangs up. */
 function send(res, status, body, headers = {}) {
   const text = JSON.stringify(body);
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(text), "cache-control": "no-store", ...headers });
-  res.end(text);
+  const unread = !res.req.complete;
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(text), "cache-control": "no-store", ...(unread ? { connection: "close" } : {}), ...headers });
+  if (!unread) {
+    res.end(text);
+    return;
+  }
+  res.write(text);
+  discardBody(res.req, () => res.end());
 }
 
 /** Refuses a caller that is not the shell, or a page that is not the shell's. */

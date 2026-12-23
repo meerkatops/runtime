@@ -97,9 +97,10 @@ record also says whether a system proved it or a person reported it.
 
 The plugin depends on `runtime-core`, the local Runtime console, from the same marketplace. It needs Node 22.15 or newer.
 
-Start a new Claude Code session, open `http://runtime.localhost:7747` and choose Plans. The page lists your plans with the cards
-in flight first, and lets you edit, reorder, release and drop cards and archive a plan. It reads the same `rowhouse.db`
-on your laptop. Without `runtime-core`, no page server starts and the rest of Rowhouse works as before.
+Start a new Claude Code session, open `http://runtime.localhost:7747` and choose Plans. The page lists your plans and
+opens each one's phases, cards, tasks and specs. Edit a spec right where you read it, and edit, reorder, release and
+drop cards, edit a phase or archive a plan on the same page. It reads the same `rowhouse.db` on your laptop. Without
+`runtime-core`, no page server starts and the rest of Rowhouse works as before.
 
 ## Back up or move your plans
 
