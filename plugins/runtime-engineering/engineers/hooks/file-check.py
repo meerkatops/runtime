@@ -46,7 +46,7 @@ for (const f of checkText(name, text, new Set(added))?.findings ?? []) {
     if (f.severity === 'stop') console.log(`stop ${name}:${f.line}: ${f.rule}`);
 }
 """
-GITLEAKS_CONFIG = os.path.join(TOOLBOX, "skills", "coding-rulebook", "scripts", "gitleaks", "extend.toml")
+GITLEAKS_CONFIG = os.path.join(TOOLBOX, "skills", "runtime-coding-rulebook", "scripts", "gitleaks", "extend.toml")
 NAME = "file-check"
 DEADLINE_S = 10
 JS = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")

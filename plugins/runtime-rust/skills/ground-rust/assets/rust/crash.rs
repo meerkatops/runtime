@@ -1,4 +1,4 @@
-//! The crash record (coding-rulebook A6): what a panic leaves behind, installed as `main`'s first statement, before
+//! The crash record (runtime-coding-rulebook A6): what a panic leaves behind, installed as `main`'s first statement, before
 //! argument parsing and any logger. One JSON object per crash at `~/.<bin>/crashes/<time>-<pid>.json`, mode 0600 in a
 //! 0700 folder, the last 50 kept; stderr keeps the default message through the previous hook. Nothing else sets a
 //! panic hook. The context (verb, redacted args, session) lives in a `OnceLock`: `main` installs the hook first with
@@ -193,7 +193,7 @@ fn quoted(out: &mut String, value: &str) {
 
 #[cfg(test)]
 mod tests {
-    //! The record is one JSON object with every field coding-rulebook A6 names. This module only proves the escaping; the repo
+    //! The record is one JSON object with every field runtime-coding-rulebook A6 names. This module only proves the escaping; the repo
     //! writes the integration test that proves the record under the release profile's `panic = "abort"`, by
     //! running the built binary with a verb that panics on purpose and reading the newest record.
     use super::quoted;

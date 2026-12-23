@@ -12,14 +12,14 @@ dependencies = []
 [project.scripts]
 name = "name.cli:main"
 
-# The tools the coding-rulebook's Python tool gate runs, pinned: `pip install -e . --group dev`.
+# The tools the runtime-coding-rulebook's Python tool gate runs, pinned: `pip install -e . --group dev`.
 [dependency-groups]
 dev = ["ruff==0.17.4", "pyright==1.1.414", "pytest==9.2.0"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/name"]
 
-# Added to ruff's default rule set: the rule families the coding-rulebook's Python rules name.
+# Added to ruff's default rule set: the rule families the runtime-coding-rulebook's Python rules name.
 [tool.ruff.lint]
 extend-select = ["ANN", "ASYNC", "B", "BLE", "NPY", "PLW", "RUF", "S", "SIM"]
 

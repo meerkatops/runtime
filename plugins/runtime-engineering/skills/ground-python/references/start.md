@@ -1,6 +1,6 @@
 # Decide at the start
 
-What a new Python repo settles before its first file. Each answer goes in `pyproject.toml`, the folder layout and the README, so a builder never has to choose. Each line names the page that says why; Python's facts are in `rules.md`, our rules in the coding-rulebook by id.
+What a new Python repo settles before its first file. Each answer goes in `pyproject.toml`, the folder layout and the README, so a builder never has to choose. Each line names the page that says why; Python's facts are in `rules.md`, our rules in the runtime-coding-rulebook by id.
 
 | Decision | Our answer | Page |
 |---|---|---|
@@ -11,9 +11,9 @@ What a new Python repo settles before its first file. Each answer goes in `pypro
 | Build backend | One of the backends the tutorial lists, named in `[build-system]` | https://packaging.python.org/en/latest/tutorials/packaging-projects/ |
 | Commands | `[project.scripts]` entries; a single file declares `# /// script` metadata | https://packaging.python.org/en/latest/guides/writing-pyproject-toml/ and https://packaging.python.org/en/latest/specifications/inline-script-metadata/ |
 | Typing | pyright in strict mode, configured in `[tool.pyright]`: P1 | `rules.md` Types |
-| Lint and format | ruff, with rule families added by `extend-select`; the gate's commands are the coding-rulebook's Python tool gate (P2) | `rules.md` Tools |
+| Lint and format | ruff, with rule families added by `extend-select`; the gate's commands are the runtime-coding-rulebook's Python tool gate (P2) | `rules.md` Tools |
 | Tests | pytest, configured in `[tool.pytest]` with `testpaths = ["tests"]` | `rules.md` Tools |
-| Development tools | ruff, pyright and pytest are pinned in a `[dependency-groups]` `dev` group, which is not part of the built package's metadata; `pip install -e . --group dev` installs it. They are the tools the coding-rulebook's Python tool gate runs; the gate's commands live there | https://packaging.python.org/en/latest/specifications/dependency-groups/ and https://pip.pypa.io/en/stable/cli/pip_install/ |
+| Development tools | ruff, pyright and pytest are pinned in a `[dependency-groups]` `dev` group, which is not part of the built package's metadata; `pip install -e . --group dev` installs it. They are the tools the runtime-coding-rulebook's Python tool gate runs; the gate's commands live there | https://packaging.python.org/en/latest/specifications/dependency-groups/ and https://pip.pypa.io/en/stable/cli/pip_install/ |
 | Native speed | A Rust extension module where a pure function is measured slow; the Python stays the interface | https://packaging.python.org/en/latest/guides/packaging-binary-extensions/ |
 
 ## A repo that does data or machine learning work

@@ -2,10 +2,13 @@
 
 An ontology is one file, `ontology.json`, that names what a product is made of: its object types, their fields and links, its actions, and where each one lives in the code. This plugin holds the rules for writing one, two agents that build and review it, and checks that fail when the code and the ontology stop agreeing.
 
+Renamed in 0.5.0: the `agentic-controls` skill is now `runtime-agentic-controls`, so type `/runtime-ontology:runtime-agentic-controls`.
+A repository that copied it as `tools/ontology/agentic-controls` keeps working on that copy until it copies `runtime-agentic-controls`; then change the path in your CI and hooks and delete the old folder.
+
 ## What's inside
 
 - **`ground-ontology`** (skill): what an ontology is, in a page of about 200 words, with every rule, shape and check in its references. It carries a JSON Schema, a starter file, a small worked example (a booking app, with its code and control registry) and the same example with one defect per rule.
-- **`agentic-controls`** (skill): the rules for a control registry, the list of every screen control and which action each one runs, and the check that finds a control the registry does not hold, or an API or agent-tool control for an action marked person-only.
+- **`runtime-agentic-controls`** (skill): the rules for a control registry, the list of every screen control and which action each one runs, and the check that finds a control the registry does not hold, or an API or agent-tool control for an action marked person-only.
 - **`ontology-engineer`** (agent): writes and changes an ontology and its control registry by those two skills, installs the checks in the repository's CI, runs them in the same change as the code, never commits, and returns its work for review; the caller commits after the review passes.
 - **`ontology-review`** (agent): judges one change, or a whole product, against the same rules. It has no write tool.
 
@@ -32,18 +35,18 @@ Or run the checks yourself. From your repository root, with Node 22 or later, wh
 ```
 node <plugin>/skills/ground-ontology/scripts/check.mjs <folder holding ontology.json>
 git diff $(git merge-base <landing branch> HEAD) | node <plugin>/skills/ground-ontology/scripts/check.mjs <folder holding ontology.json> --diff -
-node <plugin>/skills/agentic-controls/scripts/check-controls.mjs <repository folder>
+node <plugin>/skills/runtime-agentic-controls/scripts/check-controls.mjs <repository folder>
 ```
 
 The first command checks that the ontology exists and agrees with the code. The second reports drift in a diff. The third checks the control registry.
 
 ## Use the checks without the plugin
 
-Copy the two skill folders, `ground-ontology` and `agentic-controls`, side by side into one folder of your repository, for example `tools/ontology/`. Nothing else is needed: the scripts import each other by relative path, so there is no import map, no `package.json` entry and no edit. Then:
+Copy the two skill folders, `ground-ontology` and `runtime-agentic-controls`, side by side into one folder of your repository, for example `tools/ontology/`. Nothing else is needed: the scripts import each other by relative path, so there is no import map, no `package.json` entry and no edit. Then:
 
 ```
 node tools/ontology/ground-ontology/scripts/check.mjs <ontology folder>
-node tools/ontology/agentic-controls/scripts/check-controls.mjs <repository folder>
+node tools/ontology/runtime-agentic-controls/scripts/check-controls.mjs <repository folder>
 ```
 
 ## What a pass proves

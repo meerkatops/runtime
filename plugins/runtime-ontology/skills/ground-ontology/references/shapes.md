@@ -93,7 +93,7 @@ One place a pattern applies: `subject` is an object type or action, `status` is 
 
 ## control
 
-A control, endpoint or agent tool, in the control registry that `controls.registry` names. Its fields, id form, carriers and families are in /agentic-controls' `references/registry.md`, the one home for them. With `controls.attribute` set, the check holds the screens and the registry's screen controls to each other.
+A control, endpoint or agent tool, in the control registry that `controls.registry` names. Its fields, id form, carriers and families are in /runtime-agentic-controls' `references/registry.md`, the one home for them. With `controls.attribute` set, the check holds the screens and the registry's screen controls to each other.
 
 ```json
 { "id": "booking-cancel", "kind": "screen", "label": "Cancel booking", "surface": "/bookings", "object": "Booking",

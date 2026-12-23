@@ -1,6 +1,6 @@
 # What the pages say about writing TypeScript well
 
-Each line names the page that states it. Our choices on top of them are the coding-rulebook's T rules (`runtime-engineering:coding-rulebook`, `references/typescript.md`).
+Each line names the page that states it. Our choices on top of them are the runtime-coding-rulebook's T rules (`runtime-engineering:runtime-coding-rulebook`, `references/typescript.md`).
 
 ## Types
 

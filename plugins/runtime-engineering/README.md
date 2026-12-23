@@ -2,10 +2,12 @@
 
 Engineer and reviewer agents for Rust, TypeScript, Python and React front ends, the coding rulebook they are held to, and ground skills whose facts cite first-party sources.
 
+Renamed in 0.2.0: the `coding-rulebook` skill is now `runtime-coding-rulebook`, so type `/runtime-engineering:runtime-coding-rulebook`.
+
 ## What's inside
 
 - **6 ground skills**: `ground-rust`, `ground-typescript`, `ground-python`, `ground-react`, `ground-parquet` and `ground-accessibility`. Each holds facts about its subject, every one with the first-party page it rests on. `ground-accessibility` holds the floor every screen meets (WCAG 2.2 AA), the private display settings, map content as lists, and the accessibility statement and self-assessed ACR. The three language skills also hold the starting files for a new repo, and `ground-react` a starting app: Next.js with Material UI themed from one CSS token file, its lint config, a component test and a browser test.
-- **The coding rulebook** (`coding-rulebook`): how we write code, one shared file and one file each for Rust, TypeScript, Python and React. Every rule has an id (A2, R14, T23, P5, X7) and a source, or says it is our own rule and why.
+- **The coding rulebook** (`runtime-coding-rulebook`): how we write code, one shared file and one file each for Rust, TypeScript, Python and React. Every rule has an id (A2, R14, T23, P5, X7) and a source, or says it is our own rule and why.
 - **4 engineer agents**: `rust-engineer`, `typescript-engineer`, `python-engineer` and `react-engineer`. Each writes and changes code in its language; `react-engineer` builds front ends: React, Next.js, CSS, Material UI and their tests.
 - **4 reviewer agents**: `rust-review`, `typescript-review`, `python-review` and `react-review`. Each judges a diff you hand it and has no write tool.
 
@@ -46,7 +48,7 @@ Run a skill as a command, or let Claude load it when the task matches:
 
 ```
 /runtime-engineering:ground-rust
-/runtime-engineering:coding-rulebook
+/runtime-engineering:runtime-coding-rulebook
 ```
 
 ## Trusted roots

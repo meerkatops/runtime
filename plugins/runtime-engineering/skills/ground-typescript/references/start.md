@@ -1,6 +1,6 @@
 # Decide at the start
 
-What a new TypeScript repo settles before its first file, in `package.json`, `tsconfig.json` and `eslint.config.js`; the starting files in `assets/` set each. A T or X id is the coding-rulebook's; the facts behind a row are in `rules.md`.
+What a new TypeScript repo settles before its first file, in `package.json`, `tsconfig.json` and `eslint.config.js`; the starting files in `assets/` set each. A T or X id is the runtime-coding-rulebook's; the facts behind a row are in `rules.md`.
 
 | Decision | Our answer | Page |
 |---|---|---|

@@ -5,13 +5,13 @@ Runs a builder's gate steps and writes the checks file, rule B3 in `references/s
 ## Run
 
 ```
-node <coding-rulebook skill base dir>/scripts/checks.mjs --card <card-or-sha> --agent <agent> [--checks FILE] [--repo DIR] [--skip "<cmd>=<reason>"]... -- "<step>" "<step>" ...
+node <runtime-coding-rulebook skill base dir>/scripts/checks.mjs --card <card-or-sha> --agent <agent> [--checks FILE] [--repo DIR] [--skip "<cmd>=<reason>"]... -- "<step>" "<step>" ...
 ```
 
 The skill's base directory is shown when the skill loads. For example, from the repo:
 
 ```
-node <coding-rulebook skill base dir>/scripts/checks.mjs --card card7 --agent typescript-engineer --skip "semgrep scan --config p/typescript --config p/secrets=A12: semgrep is not installed" -- "npm run typecheck" "npm test" "gitleaks dir"
+node <runtime-coding-rulebook skill base dir>/scripts/checks.mjs --card card7 --agent typescript-engineer --skip "semgrep scan --config p/typescript --config p/secrets=A12: semgrep is not installed" -- "npm run typecheck" "npm test" "gitleaks dir"
 ```
 
 - Each step after `--` runs in order, from `--repo` (default: the current folder), through the user's shell (`$SHELL`, else `/bin/sh`), with stdin closed and stderr joined to stdout in order. A step that fails is recorded and the rest still run. Each step has 30 minutes and 64 MiB of output.
