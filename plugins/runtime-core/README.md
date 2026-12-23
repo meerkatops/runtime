@@ -33,9 +33,9 @@ Claude Code's install record.
 
 ## Security model
 
-The console listens on `127.0.0.1` only, so no other machine can reach it. It does not ask who is calling: any other
-user account on the same Mac can open the same address and read or change what the console shows, such as your
-workspace and project lists. It is meant for single-user machines. Do not run it on a Mac that other people sign in to.
+The console listens on the loopback addresses only, so no other machine can reach it. It answers only your own account's
+processes, on macOS and Linux. Programs you run as yourself can still reach it, and an administrator of the computer can
+always act as you. See `SECURITY.md`.
 
 ## License
 

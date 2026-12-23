@@ -58,20 +58,24 @@ function deadHolder(path, seen) {
 }
 function reclaim(path, seen, announce) {
     const guard = `${path}.reclaim`;
-    if (!tryCreate(guard, `${String(process.pid)} reclaim\n`)) {
+    if (!tryCreate(guard, `${String(process.pid)} reclaim ${randomBytes(8).toString("hex")}\n`)) {
         const other = readHolder(guard);
-        if (other !== undefined && deadHolder(guard, other) && readHolder(guard) === other)
-            try {
-                unlinkSync(guard);
-            }
-            catch { }
-        return;
+        if (other === undefined || !deadHolder(guard, other) || readHolder(guard) !== other)
+            return false;
+        try {
+            unlinkSync(guard);
+        }
+        catch {
+            return false;
+        }
+        return true;
     }
     try {
-        if (readHolder(path) === seen) {
-            unlinkSync(path);
-            announce?.(`reclaimed ${path} from pid ${seen.split(" ")[0] || "unknown"}, which is no longer running`);
-        }
+        if (readHolder(path) !== seen)
+            return false;
+        unlinkSync(path);
+        announce?.(`reclaimed ${path} from pid ${seen.split(" ")[0] || "unknown"}, which is no longer running`);
+        return true;
     }
     finally {
         try {
@@ -84,6 +88,7 @@ async function takeAcrossProcesses(path, options) {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     const stamp = `${String(process.pid)} ${randomBytes(8).toString("hex")}\n`;
     const deadline = Date.now() + (options.waitMs ?? DEFAULT_WAIT_MS);
+    let last = false;
     for (;;) {
         if (tryCreate(path, stamp)) {
             return {
@@ -98,14 +103,19 @@ async function takeAcrossProcesses(path, options) {
             };
         }
         const seen = readHolder(path);
-        if (seen !== undefined && deadHolder(path, seen)) {
-            reclaim(path, seen, options.announce);
-            continue;
-        }
+        const dead = seen !== undefined && deadHolder(path, seen);
         const pid = Number(seen?.split(" ")[0]);
-        if (Date.now() >= deadline) {
-            throw refuse("lock_held", `${path} is held by pid ${Number.isInteger(pid) ? String(pid) : "unknown"}, which is still running.`, "Wait for it to finish, or stop that process; the lock is freed when it exits.", 409);
-        }
+        const who = `${path} is held by pid ${Number.isInteger(pid) ? String(pid) : "unknown"}`;
+        const held = () => (dead
+            ? refuse("lock_held", `${who}, which is gone, and ${path}.reclaim is still in the way.`, `If nothing of Runtime is running, delete ${path}.reclaim.`, 409)
+            : refuse("lock_held", `${who}, which is still running.`, "Wait for it to finish, or stop that process; the lock is freed when it exits.", 409));
+        if (last)
+            throw held();
+        last = Date.now() >= deadline;
+        if (dead && reclaim(path, seen, options.announce))
+            continue;
+        if (last)
+            throw held();
         await sleep(10 + Math.floor(Math.random() * 15));
     }
 }

@@ -5,6 +5,7 @@ import { projectsPost, workspacesPost, workspacesView } from "../workspaces/inde
 import { sendJson, sendRefusal } from "./answer.js";
 import { pluginAsset } from "./assets.js";
 import { PAGE_CONTRACT } from "./contract.js";
+import { shellHealth } from "./health.js";
 import { heartbeatDoor, leaveDoor, registerDoor } from "./registration.js";
 import { SHELL_ROUTES } from "./routes.js";
 const ANY_JSON = { type: "object" };
@@ -27,7 +28,7 @@ const pieceList = (deps) => deps.registry.list().map((e) => ({
     nav: e.manifest.nav, routes: e.manifest.routes, instances: e.instances,
 }));
 const HANDLERS = {
-    "/health": { GET: async (_q, d) => ({ ok: true, service: "runtime-shell", pid: process.pid, core: d.core, contractVersion: PAGE_CONTRACT, startedAt: d.startedAt }) },
+    "/health": { GET: async (_q, d) => ({ ...shellHealth(d) }) },
     "/api/shell": { GET: async (_q, d) => ({ ok: true, core: d.core, contract: PAGE_CONTRACT, pid: process.pid }) },
     "/api/plugins": { GET: async (q, d) => { pageOrLocal(q, d, "safe-methods", cannotReadPieces); return { ok: true, mode: "local", plugins: pieceList(d) }; } },
     "/api/plugins/register": { POST: (q, d) => registerDoor(q, d) },

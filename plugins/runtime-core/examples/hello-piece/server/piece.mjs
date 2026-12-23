@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
-import { ensureShell, registerPlugin, SHELL_TOKEN_HEADER, shellPort, shellTokenMatches } from "@meerkatops/runtime-core/shell";
+import { ensureShell, registerPlugin, SHELL_TOKEN_HEADER, shellOrigins, shellTokenMatches } from "@meerkatops/runtime-core/shell";
 
 const MAX_BODY = 16 * 1024;
 
@@ -34,16 +34,18 @@ function state() {
 }
 
 function handler(port, s) {
-  const shellOrigin = `http://localhost:${String(shellPort())}`;
+  // Every name the shell's page opens at: localhost, 127.0.0.1, [::1] and runtime.localhost.
+  const origins = shellOrigins();
+  const shellPage = origins[0];
   return async (req, res) => {
     if (req.headers.host !== `127.0.0.1:${String(port())}`) return refusal(res, 403, "host_not_allowed", "hello answers only on its own loopback address.", "Call it through Runtime's page.");
     const token = req.headers[SHELL_TOKEN_HEADER];
     if (typeof token !== "string" || !(await shellTokenMatches(token))) return refusal(res, 401, "no_shell_token", "Only Runtime's shell may call hello.", "Open hello's page in Runtime.");
     const origin = req.headers.origin;
-    if (origin !== undefined && origin !== shellOrigin) return refusal(res, 403, "origin_not_allowed", `A page from ${String(origin)} cannot reach hello.`, `Use the page at ${shellOrigin}.`);
+    if (origin !== undefined && !origins.includes(origin)) return refusal(res, 403, "origin_not_allowed", `A page from ${String(origin)} cannot reach hello.`, `Use the page at ${shellPage}.`);
     const url = new URL(req.url ?? "/", "http://hello.invalid");
     const write = req.method === "POST";
-    if (write && origin === undefined) return refusal(res, 403, "origin_not_allowed", "A write to hello must come from Runtime's page.", `Use the page at ${shellOrigin}.`);
+    if (write && origin === undefined) return refusal(res, 403, "origin_not_allowed", "A write to hello must come from Runtime's page.", `Use the page at ${shellPage}.`);
     let body = {};
     if (write) {
       try { body = await readBody(req); } catch (err) { return refusal(res, 400, "bad_body", `This request's body is ${err.message}.`, "Send a JSON object of at most 16 KB."); }

@@ -1,9 +1,11 @@
 import { type IncomingMessage } from "node:http";
+import { type PeerLookup } from "./peer.js";
 export interface ShellServerOptions {
     readonly port: number;
     readonly nextDir: string;
     readonly log: (line: string) => void;
     readonly firstByteMs?: number;
+    readonly lookup?: PeerLookup;
 }
 export interface RunningShell {
     readonly port: number;
