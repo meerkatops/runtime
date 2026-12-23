@@ -1,7 +1,7 @@
 {
   "name": "runtime-core",
   "displayName": "Runtime Core",
-  "version": "2.13.8",
+  "version": "2.13.10",
   "description": "The local Runtime console: one page on this laptop, at http://runtime.localhost:7747, that draws each installed piece inside its frame. No account, no sign-in and no network use.",
   "author": { "name": "Meerkat Holdings LLC" },
   "license": "Apache-2.0",
