@@ -65,7 +65,7 @@ One skill that builds a feature from start to finish. It says the story back, lo
 /plugin install runtime-build@runtime
 ```
 
-Then run `/runtime-build:build` and say what a person should be able to do.
+Then run `/runtime-build` and say what a person should be able to do.
 
 ## Patterns
 
