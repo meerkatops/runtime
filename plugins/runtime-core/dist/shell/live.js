@@ -1,6 +1,7 @@
 import { request } from "node:http";
 import { readBody } from "../core/body.js";
 import { sameOriginHref } from "../core/href.js";
+import { ownAgent } from "./own-agent.js";
 import { SHELL_TOKEN_HEADER } from "./token.js";
 const KEY = Symbol.for("runtime-core.live-shell");
 const ASK_MS = 2_000;
@@ -24,7 +25,7 @@ export function askPiece(plugin, path) {
         return Promise.resolve({ ok: false, why: `${plugin}'s path ${path} leaves its api.` });
     const target = new URL(under, api);
     return new Promise((done) => {
-        const req = request(target, { method: "GET", timeout: ASK_MS, headers: { [SHELL_TOKEN_HEADER]: shell.token(), accept: "application/json" } }, (res) => {
+        const req = request(target, { method: "GET", timeout: ASK_MS, agent: ownAgent, headers: { [SHELL_TOKEN_HEADER]: shell.token(), accept: "application/json" } }, (res) => {
             readBody(res, { maxBytes: ASK_BYTES, timeoutMs: ASK_MS }).then((raw) => {
                 try {
                     const body = JSON.parse(raw.toString("utf8"));

@@ -1,8 +1,9 @@
 import { request } from "node:http";
 import { sameOriginHref } from "../core/href.js";
 import { checkDoor } from "../core/origin.js";
-import { refuse } from "../core/refusal.js";
+import { isRefusal, refuse } from "../core/refusal.js";
 import { sendRefusal } from "./answer.js";
+import { ownAgent } from "./own-agent.js";
 import { SHELL_TOKEN_HEADER } from "./token.js";
 const PREFIX = "/api/p/";
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "host"]);
@@ -71,7 +72,7 @@ export async function forward(req, res, deps) {
 }
 function pipeTo(req, res, target, plugin, deps) {
     const headers = { ...outgoing(req.headers, ["cookie", SHELL_TOKEN_HEADER]), [SHELL_TOKEN_HEADER]: deps.token() };
-    const upstream = request(target, { method: req.method ?? "GET", headers });
+    const upstream = request(target, { method: req.method ?? "GET", headers, agent: ownAgent });
     const firstByte = setTimeout(() => {
         upstream.destroy();
         sendRefusal(res, refuse("piece_timed_out", `${plugin} did not start answering ${req.method ?? "GET"} ${target.pathname} within ${String((deps.firstByteMs ?? 10_000) / 1000)} s.`, `A save may have landed before ${plugin} stopped answering, so reload to see before you press again; if it keeps timing out, restart ${plugin}'s server.`, 504));
@@ -87,10 +88,14 @@ function pipeTo(req, res, target, plugin, deps) {
             res.destroy(); });
         answer.pipe(res);
     });
-    upstream.on("error", () => {
+    upstream.on("error", (err) => {
         clearTimeout(firstByte);
         if (res.headersSent) {
             res.destroy();
+            return;
+        }
+        if (isRefusal(err)) {
+            sendRefusal(res, err);
             return;
         }
         sendRefusal(res, refuse("piece_unreachable", `${plugin} did not answer at ${target.origin}.`, `Start ${plugin}'s server (a session with it installed starts it), then reload to see whether a save landed before you retry.`, 502));

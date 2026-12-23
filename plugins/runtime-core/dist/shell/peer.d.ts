@@ -1,0 +1,13 @@
+import type { Socket } from "node:net";
+import { type Ends, type Row } from "./peer-rows.js";
+export type Verdict = "own" | "other";
+export type PeerLookup = (ends: Ends, gone?: AbortSignal) => Promise<Verdict>;
+export type ReadRows = (ports: readonly number[]) => Promise<readonly Row[]>;
+export declare const MAX_WAITING = 2048;
+export declare const MAX_PORTS = 100;
+export declare function lsofRows(uid: number, ports: readonly number[], limitMs?: number): Promise<readonly Row[]>;
+export declare function systemRows(system?: string, uid?: number | undefined): ReadRows;
+export declare function createPeerLookup(read?: ReadRows, deadlineMs?: number): PeerLookup;
+export declare const callerLookup: PeerLookup;
+export declare const holderLookup: PeerLookup;
+export declare function endsOf(socket: Socket, far: "caller" | "holder"): Ends | undefined;

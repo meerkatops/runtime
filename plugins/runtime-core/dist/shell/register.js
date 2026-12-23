@@ -5,6 +5,7 @@ import { envValue } from "../core/env.js";
 import { isRefusal, refuse, RuntimeRefusal } from "../core/refusal.js";
 import { ensureShell } from "./ensure-shell.js";
 import { checkManifest } from "./manifest-check.js";
+import { ownAgent } from "./own-agent.js";
 import { shellPort } from "./port.js";
 import { readShellToken } from "./token.js";
 const BEAT_MS = 1_000;
@@ -16,7 +17,7 @@ function post(port, path, body) {
         return Promise.reject(refuse("no_shell_token", `No shell token at ~/.runtime-core for port ${String(port)}.`, "Call ensureShell() first; the shell writes the token when it starts."));
     const text = JSON.stringify(body);
     return new Promise((done, fail) => {
-        const req = request({ host: "127.0.0.1", port, path, method: "POST", timeout: CALL_MS,
+        const req = request({ host: "127.0.0.1", port, path, method: "POST", timeout: CALL_MS, agent: ownAgent,
             headers: { host: `localhost:${String(port)}`, authorization: `Bearer ${token}`, "content-type": "application/json", "content-length": String(Buffer.byteLength(text)) } }, (res) => {
             readBody(res, { maxBytes: ANSWER_BYTES, timeoutMs: CALL_MS }).then((answer) => {
                 let json;

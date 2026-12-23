@@ -5,10 +5,16 @@ import { checkDoor } from "../core/origin.js";
 import { refuse } from "../core/refusal.js";
 import { sendRefusal } from "./answer.js";
 import { ensureBuildKeys } from "./build-keys.js";
+import { checkFault } from "./check-fault.js";
 import { shellDoors } from "./doors.js";
 import { forward } from "./forward.js";
+import { gateConnections } from "./gate.js";
+import { serveHealthSocket } from "./health-socket.js";
+import { shellHealth } from "./health.js";
+import { listenLoopback } from "./listen.js";
 import { setLiveShell } from "./live.js";
 import { ownCoreRoot, ownCoreVersion } from "./locate-core.js";
+import { callerLookup } from "./peer.js";
 import { Registry } from "./registry.js";
 import { forgetShellToken, writeShellToken } from "./token.js";
 export function coreNextDir() {
@@ -74,19 +80,25 @@ export async function startShellServer(options) {
             sendRefusal(res, refuse("shell_failed", `Runtime could not answer ${path}.`, "Look at ~/.runtime-core/shell.log for why, then retry.", 500));
         });
     });
-    await new Promise((done, fail) => {
-        server.once("error", fail);
-        server.listen(port, "127.0.0.1", () => { server.off("error", fail); done(); });
-    });
+    const lookup = options.lookup ?? callerLookup;
+    const gate = gateConnections(server, lookup, log);
+    const unlisten = await listenLoopback(server, port, log);
     token = writeShellToken(port);
+    const dropHealthSocket = await serveHealthSocket(port, () => shellHealth({ core, startedAt }), log);
     setLiveShell({ registry, port, core, pid: process.pid, token: () => token });
     log(`runtime shell ${core} listening on 127.0.0.1:${String(port)}, pid ${String(process.pid)}`);
+    void checkFault(lookup).then((fault) => {
+        if (fault !== undefined)
+            log(`caller_check_unavailable: every page will be refused. ${fault}. Check that /usr/sbin/lsof runs and is not blocked.`);
+    });
     try {
         const app = await preparePages(options.nextDir, port);
         pages = app === undefined ? { state: "none" } : { state: "ready", app, handle: app.getRequestHandler() };
     }
     catch (err) {
-        server.close();
+        gate.close();
+        dropHealthSocket();
+        void unlisten();
         setLiveShell(undefined);
         forgetShellToken(port, token);
         throw err;
@@ -96,8 +108,9 @@ export async function startShellServer(options) {
         close: async () => {
             setLiveShell(undefined);
             forgetShellToken(port, token);
-            server.closeAllConnections();
-            await new Promise((done) => { server.close(() => { done(); }); });
+            gate.close();
+            dropHealthSocket();
+            await unlisten();
             if (pages.state === "ready")
                 await pages.app.close?.();
         },
