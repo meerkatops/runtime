@@ -1,5 +1,5 @@
 // @ts-check
-// The lint step of the coding-rulebook's React tool gate: `eslint . --max-warnings 0`.
+// The lint step of the runtime-coding-rulebook's React tool gate: `eslint . --max-warnings 0`.
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";

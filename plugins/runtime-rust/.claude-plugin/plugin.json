@@ -1,7 +1,7 @@
 {
   "name": "runtime-rust",
   "displayName": "Runtime Rust",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Rust rules with first-party sources, an engineer agent that builds by them and a reviewer that judges by them, and a starter workspace with its checks",
   "author": {
     "name": "Meerkat Holdings LLC"

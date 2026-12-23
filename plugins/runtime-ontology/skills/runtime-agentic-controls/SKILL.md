@@ -1,9 +1,9 @@
 ---
-name: agentic-controls
+name: runtime-agentic-controls
 description: Keeps every screen control, API endpoint and agent tool findable and runnable by an agent, through a `data-agentic-control-id` and a control registry entry naming the ontology action it runs. Use when building or changing a screen, endpoint or tool, and on "agentic control", "control id" or "the registry".
 ---
 
-# agentic-controls
+# runtime-agentic-controls
 
 With /ground-ontology. Each control carries `data-agentic-control-id="<id>"` and a registry entry (/ground-ontology rule 4). Fields and forms: `references/registry.md`.
 

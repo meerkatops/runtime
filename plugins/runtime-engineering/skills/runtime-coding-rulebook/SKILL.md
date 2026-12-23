@@ -1,9 +1,9 @@
 ---
-name: coding-rulebook
-description: Holds our coding rulebook: how we write code for the machine and for the agents that read it, each rule with its source. It has one shared file and one each for TypeScript, Python and React front ends, and one for site maps, each with its tool gate; Rust's rules live in /ground-rust. Use before writing or reviewing code, on "check the coding rulebook", and to add a rule.
+name: runtime-coding-rulebook
+description: Holds our coding rulebook, how we write code for the machine and for the agents that read it, each rule with its source. It has one shared file and one each for TypeScript, Python and React front ends, and one for site maps, each with its tool gate; Rust's rules live in /ground-rust. Use before writing or reviewing code, on "check the coding rulebook", and to add a rule.
 ---
 
-# coding-rulebook
+# runtime-coding-rulebook
 
 Checks: `shared.md`'s Quick and full checks. Under a pipeline, run the checks its skill names; else a receipt is the record, or `node ${CLAUDE_SKILL_DIR}/scripts/checks.mjs` records them (B3). A builder never pushes; its session lands it.
 
@@ -28,4 +28,4 @@ Each language's engineer and reviewer read the same set, whole:
 
 ## Add a rule
 
-Rules go only in the rules files listed above (a Rust rule in /rust-engineer), added as `shared.md`'s "Adding a rule" says.
+Rules go only in the rules files listed above (a Rust rule in /ground-rust), added as `shared.md`'s "Adding a rule" says.

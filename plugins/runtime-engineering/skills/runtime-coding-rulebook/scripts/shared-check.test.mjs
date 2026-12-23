@@ -84,7 +84,7 @@ test("--vendor copies the check and what it runs, and the copy runs on its own",
   for (const f of ["shared-check.mjs", "words-units-language.mjs", "words-units-language.json", "comment-check.mjs", "gitleaks.toml", "SOURCE"]) {
     assert.ok(existsSync(join(out, f)), f);
   }
-  assert.match(readFileSync(join(out, "SOURCE"), "utf8"), /^coding-rulebook [0-9a-f]{40}\n[0-9a-f]{64} {2}shared-check\.mjs/);
+  assert.match(readFileSync(join(out, "SOURCE"), "utf8"), /^runtime-coding-rulebook [0-9a-f]{40}\n[0-9a-f]{64} {2}shared-check\.mjs/);
   const r = spawnSync("node", [join(out, "shared-check.mjs"), "--base", "HEAD"], { cwd: dir, encoding: "utf8", env: fakeTools().env });
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /colour is not US English/);

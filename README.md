@@ -29,7 +29,7 @@ Engineer and reviewer agents for Rust, TypeScript, Python and React, the coding 
 /plugin install runtime-engineering@runtime
 ```
 
-Then say "use the rust-engineer agent to ...", or run `/runtime-engineering:coding-rulebook`. The hooks check nothing until you list your repo in `~/.config/engineer-agents/trusted-roots`; see the plugin's [README](plugins/runtime-engineering/README.md) for that and for what each hook needs.
+Then say "use the rust-engineer agent to ...", or run `/runtime-engineering:runtime-coding-rulebook`. The hooks check nothing until you list your repo in `~/.config/engineer-agents/trusted-roots`; see the plugin's [README](plugins/runtime-engineering/README.md) for that and for what each hook needs.
 
 ## Rust
 

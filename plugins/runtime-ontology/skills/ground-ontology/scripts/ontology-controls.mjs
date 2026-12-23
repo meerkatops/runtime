@@ -1,6 +1,6 @@
 // @ts-check
 // Reading a product's controls: its control registry held to the ontology, and the control ids its source carries
-// held to the registry. The exists check and agentic-controls' check-controls.mjs both read controls through here.
+// held to the registry. The exists check and runtime-agentic-controls' check-controls.mjs both read controls through here.
 import { blockAt, placeOf } from "./ontology-code.mjs";
 import { commentKind } from "./ontology-comments.mjs";
 import { isRecord, readJson, records, strings, text, validate } from "./ontology-input.mjs";
@@ -45,7 +45,7 @@ import { callArguments, valueLiterals, valueText } from "./ontology-values.mjs";
  * @property {Set<string>} exempt the places of the template literals a verified family declares: no pattern finding, no pattern credit
  */
 
-/** The attribute agentic-controls puts on every control a person uses. */
+/** The attribute runtime-agentic-controls puts on every control a person uses. */
 export const CONTROL_ATTRIBUTE = "data-agentic-control-id";
 
 /**

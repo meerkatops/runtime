@@ -236,7 +236,7 @@ function vendor(dir) {
     lines.push(`${createHash("sha256").update(readFileSync(from)).digest("hex")}  ${name}`);
   }
   const sha = run("git", ["-C", HERE, "rev-parse", "HEAD"]).out.trim();
-  writeFileSync(join(dir, "SOURCE"), `coding-rulebook ${sha}\n${lines.join("\n")}\n`);
+  writeFileSync(join(dir, "SOURCE"), `runtime-coding-rulebook ${sha}\n${lines.join("\n")}\n`);
   console.log(`vendored ${lines.length} files into ${dir}; commit them with SOURCE`);
   return 0;
 }

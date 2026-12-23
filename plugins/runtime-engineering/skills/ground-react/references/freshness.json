@@ -62,7 +62,7 @@
    "value": "LCP 2.5 s, INP 200 ms, CLS 0.1"
   },
   {
-   "what": "WCAG's reflow width, which the floor in the coding-rulebook's X13 sits above",
+   "what": "WCAG's reflow width, which the floor in the runtime-coding-rulebook's X13 sits above",
    "url": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
    "pattern": "320 CSS pixels",
    "value": "320 CSS pixels"

@@ -11,7 +11,7 @@ The agents name our own build method's steps: `sh ci/check.sh --quick` after eac
 
 ## Install
 
-Copy the pack's parts into one Claude Code plugin (or a project's `.claude/`). The agents' `skills:` lines name their skills with a plugin prefix; set it to your plugin's name. Two companion skills, `coding-rulebook` and `secure-build`, add the rules for all languages and for secrets; the pack works without them and its agents say so when they are missing. Nothing here needs a network, an account or a private tool.
+Copy the pack's parts into one Claude Code plugin (or a project's `.claude/`). The agents' `skills:` lines name their skills with a plugin prefix; set it to your plugin's name. Two companion skills, `runtime-coding-rulebook` and `secure-build`, add the rules for all languages and for secrets; the pack works without them and its agents say so when they are missing. Nothing here needs a network, an account or a private tool.
 
 ## Call it
 

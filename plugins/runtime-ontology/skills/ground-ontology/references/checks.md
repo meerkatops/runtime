@@ -27,7 +27,7 @@ Run the check on every change, with the change's diff. It fails when the change 
 
 - Every object type homed in a file is watched by its own home's symbol, whatever its id is called. What the check cannot watch (a home whose line does not name its symbol, an enum whose values it cannot read) is listed as one JSON line with `"rule": "unwatched"`, counted in the summary and never reported as ok; exit 0.
 - An edit to `ontology.json` in the diff excuses only the object types and actions whose records hold a changed line; the rest of the diff is still checked.
-- `--strict` also fails a screen control that only a template pattern credits (/agentic-controls).
+- `--strict` also fails a screen control that only a template pattern credits (/runtime-agentic-controls).
 - Only source files count as new files: a new script, config or document (`ci/*.sh`, `*.json`, `*.yml`, `*.md`) is never a candidate.
 - No folder named `node_modules`, `target`, `dist`, `build`, `vendor` or `docs` is scanned for screens, moved homes or SQL alters, so a mockup or design artifact under `docs/` is never a screen. These folders hold built output, third-party copies and documents, never a product's own source. The skip fails closed for controls: a registered control whose only screen sits in one of them is reported on no screen.
 
@@ -62,7 +62,7 @@ They do not prove that, and rules 1, 6, 8, 9, 11, 12 and 13 have no check at all
 - a link's target or cardinality, a field's type or a route is true in code;
 - that every table and bucket prefix the code writes is in some type's `storage` or in `ignored`: these checks read only what the ontology declares, so a new table nobody declared passes them. The data side, below, closes that.
 
-Text in a comment is not read: a control id, a `controlId` prop, a carrier call or a family template that stands only in a `//`, `/* */`, JSX `{/* */}`, Python `#` or HTML `<!-- -->` comment is on no screen. A screen is read only in a language whose comments the check blanks (the list in `migration.md`, "Comments are not screens"); a screen in any other language is not read, so its controls are reported on no screen rather than passed. A control id that reaches a screen through a spread (`{...props}`) or is built by code that is not a template literal, a conditional of literals, a declared carrier call or a declared family is not read, so the screen match cannot see it. A declared family is proved only as far as /agentic-controls' `references/registry.md` says. The `ontology-review` agent and a person judge what the checks cannot; a pass is never a reason to skip them.
+Text in a comment is not read: a control id, a `controlId` prop, a carrier call or a family template that stands only in a `//`, `/* */`, JSX `{/* */}`, Python `#` or HTML `<!-- -->` comment is on no screen. A screen is read only in a language whose comments the check blanks (the list in `migration.md`, "Comments are not screens"); a screen in any other language is not read, so its controls are reported on no screen rather than passed. A control id that reaches a screen through a spread (`{...props}`) or is built by code that is not a template literal, a conditional of literals, a declared carrier call or a declared family is not read, so the screen match cannot see it. A declared family is proved only as far as /runtime-agentic-controls' `references/registry.md` says. The `ontology-review` agent and a person judge what the checks cannot; a pass is never a reason to skip them.
 
 ## The data side
 
@@ -90,7 +90,7 @@ A product whose ontology fell behind its code is brought back in this order, by 
 
 Install them in the repository and run all three in its CI from the first commit, in the check that gates landing (such as `ci/check.sh`): exists, drift with `--settle`, and controls, so every change runs them before it lands. A check that cannot run (its scripts missing on the build machine, say) fails the build: a red that everyone learns to ignore hides every real finding behind it.
 
-One step: copy the `ground-ontology` and `agentic-controls` folders, side by side, into one folder of the repository, for example `tools/ontology/`. Nothing else is needed: the scripts import each other by relative path, so there is no import map, no `package.json` entry and no edit. Then run `node tools/ontology/ground-ontology/scripts/check.mjs <ontology folder>` and `node tools/ontology/agentic-controls/scripts/check-controls.mjs <repository folder>`.
+One step: copy the `ground-ontology` and `runtime-agentic-controls` folders, side by side, into one folder of the repository, for example `tools/ontology/`. Nothing else is needed: the scripts import each other by relative path, so there is no import map, no `package.json` entry and no edit. Then run `node tools/ontology/ground-ontology/scripts/check.mjs <ontology folder>` and `node tools/ontology/runtime-agentic-controls/scripts/check-controls.mjs <repository folder>`.
 
 The checks need Node 22 or later and no packages. They are development tooling only: in a repository whose product is written in another language they live under a tools folder like this one and never ship in the product.
 

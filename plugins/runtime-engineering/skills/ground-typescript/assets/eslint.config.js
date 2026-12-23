@@ -1,5 +1,5 @@
 // @ts-check
-// The lint step of the coding-rulebook's TypeScript tool gate: `eslint . --max-warnings 0`.
+// The lint step of the runtime-coding-rulebook's TypeScript tool gate: `eslint . --max-warnings 0`.
 import { defineConfig } from "eslint/config";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
 import tseslint from "typescript-eslint";

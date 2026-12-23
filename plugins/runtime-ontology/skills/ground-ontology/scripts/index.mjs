@@ -1,6 +1,6 @@
 // @ts-check
 // ground-ontology's face for the skills that ship beside it: the code roots, the control reading and the input
-// helpers agentic-controls' check-controls.mjs shares with the exists check.
+// helpers runtime-agentic-controls' check-controls.mjs shares with the exists check.
 import { fileURLToPath } from "node:url";
 
 export { Code } from "./ontology-code.mjs";

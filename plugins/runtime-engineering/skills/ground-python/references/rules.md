@@ -1,6 +1,6 @@
 # What the pages say about writing Python well
 
-Each line names the page that states it. Use a feature only where the repo's `requires-python` supports it. The choices we make on top of these pages, for the machine and for agents, are in the Python section of the coding-rulebook skill in this plugin (`runtime-engineering:coding-rulebook`); check Python work against it too.
+Each line names the page that states it. Use a feature only where the repo's `requires-python` supports it. The choices we make on top of these pages, for the machine and for agents, are in the Python section of the runtime-coding-rulebook skill in this plugin (`runtime-engineering:runtime-coding-rulebook`); check Python work against it too.
 
 ## Layout and names
 

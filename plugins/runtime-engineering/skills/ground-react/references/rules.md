@@ -1,6 +1,6 @@
 # How a React front end behaves
 
-Each fact rests on the page it names. The choices we make on top of these pages are the X rules in the coding-rulebook skill in this plugin (`runtime-engineering:coding-rulebook`, `references/react.md`); check front-end work against them too. React code is TypeScript, so the language's facts are in the ground-typescript skill.
+Each fact rests on the page it names. The choices we make on top of these pages are the X rules in the runtime-coding-rulebook skill in this plugin (`runtime-engineering:runtime-coding-rulebook`, `references/react.md`); check front-end work against them too. React code is TypeScript, so the language's facts are in the ground-typescript skill.
 
 ## React
 
