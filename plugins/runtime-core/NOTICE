@@ -13,3 +13,6 @@ This product includes third-party fonts and icons, each under its own license:
   dist/frame/fonts/dm-mono/OFL.txt.
 - Material Symbols glyph outlines (dist/frame/symbols.js), Copyright Google LLC, under the
   Apache License, Version 2.0.
+
+The built pages bundle MUI Material and Emotion (MIT License) and the packages they depend on; each bundled package's
+license text is in .next/static/THIRD-PARTY-NOTICES, which the build writes.

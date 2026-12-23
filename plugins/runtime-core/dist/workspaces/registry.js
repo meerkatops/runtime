@@ -69,6 +69,16 @@ function needName(name) {
         throw notSaved("A workspace name is 1 to 80 characters.", "Type a shorter name, or one that is not blank.");
     return trimmed;
 }
+function needFreeName(view, typed, own) {
+    const name = needName(typed);
+    const same = (w) => w.name.trim().toLowerCase() === name.toLowerCase();
+    if (view.workspaces.some((w) => w.key === own && same(w)))
+        return name;
+    const taken = view.workspaces.find(same);
+    if (taken !== undefined)
+        throw notSaved(`Workspace ${taken.key} is already named ${taken.name}.`, "Pick a name no other workspace has.");
+    return name;
+}
 function apply(file, op) {
     const view = viewOf(file);
     switch (op.op) {
@@ -92,7 +102,7 @@ function apply(file, op) {
             return { ...file, workspaces: entries };
         }
         case "create-workspace": {
-            const name = needName(op.name);
+            const name = needFreeName(view, op.name);
             return withAccount(file, (account, named) => {
                 const key = keyFrom(name, new Set(Object.keys(named)));
                 const removed = section(account, "removed");
@@ -106,7 +116,7 @@ function apply(file, op) {
         }
         case "rename-workspace": {
             needWorkspace(view, op.key);
-            const name = needName(op.name);
+            const name = needFreeName(view, op.name, op.key);
             return withAccount(file, (_a, named) => { const current = named[op.key]; named[op.key] = { ...(isObject(current) ? current : {}), name }; });
         }
         case "remove-workspace": {
