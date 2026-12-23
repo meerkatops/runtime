@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.18
+
+- Every plan now comes in two parts. "Make it work" is the fewest steps to something a person can really use from start to finish; "Make it stronger" is everything after that. The last "Make it work" step says "It works when", step titles are numbered and in plain words, and the grade fails a plan without the split.
+
 ## 0.4.17
 
 - The skills now share one prefix, so you can tell them from other plugins' skills: `/runtime-rowhouse`, `/runtime-spec-writer`, `/runtime-plan-writer` and `/runtime-todo-writer`. The old names are gone.
