@@ -1,6 +1,6 @@
 # Card size
 
-A card is the tasks that need one continuous context to be built well, about one sitting. One task can be a card.
+A card is the tasks that need one continuous context to be built well, about one sitting. One task is a card only when no other work shares its context.
 
 - Aim for 40 to 60 minutes of agent building, or about 75 to keep one piece of work whole. Up to 120 is allowed when the card says why. Over 120, split it.
 - Work that shares context stays on one card, up to that limit.

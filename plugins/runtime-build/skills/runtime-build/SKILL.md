@@ -15,7 +15,7 @@ Build the whole feature in this session. It is finished when the walk passes on 
 1. **Say the story back** in under ten lines, then start: who, steps, end, what must never happen, and the walk that proves it.
 2. **Open a branch and read `docs/STORY.md`,** one page on what people can do and how the parts fit. If missing, write it from the code.
 3. **Reuse first.** For each step, search the code, unmerged branches and stashes. If it exists, find why it never reached the person.
-4. **List the parts as tasks,** on one card with `/runtime-rowhouse:rowhouse` when installed, each `reuses: <file>#<name>` or `new: <why nothing fits>`. Past about 12 code files, first build a smaller story useful alone.
+4. **List the parts as tasks,** on one card with `/runtime-plan-writer` when installed, each `reuses: <file>#<name>` or `new: <why nothing fits>`. Past about 12 code files, first build a smaller story useful alone.
 
 ## Build
 

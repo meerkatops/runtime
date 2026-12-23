@@ -20,36 +20,36 @@ use. Your plans are one SQLite file, `rowhouse.db`, in `$HOME/.rowhouse/db`, mad
 ## Quick start
 
 1. Install: `claude plugin install runtime-rowhouse`, then start a new session in your project.
-2. `/spec-writer`: say what you want to be true and why. It saves a spec in a new plan.
-3. `/phase-writer`: it reads your code, then writes the phases, cards and tasks from the spec. It makes the choices that
-   only code depends on, and asks you about the ones people would notice.
-4. Take a card: ask your agent for the next card (`next_card`). It writes the build steps with `/todo-writer`, builds,
+2. `/runtime-spec-writer`: say what you want to be true and why. It saves a spec in a new plan.
+3. `/runtime-plan-writer`: it reads your code, then writes the phases, cards and tasks from the spec, and grades the
+   plan. It makes the choices that only code depends on, and asks you about the ones people would notice.
+4. Take a card: ask your agent for the next card (`next_card`). It writes the build steps with `/runtime-todo-writer`, builds,
    and marks each task done with its proof.
 5. Check it in: `checkin_card` with the build commit. Once the commit is on your main branch, `land` records it.
 6. Close the phase: fix what is on its bugs card, then do its lookback card.
 
-If another plugin has a skill of the same name, use the full one, such as `/runtime-rowhouse:spec-writer`.
+If another plugin has a skill of the same name, use the full one, such as `/runtime-rowhouse:runtime-spec-writer`.
 
 ## What is in the pack
 
 | Part | What it does |
 | --- | --- |
-| `rowhouse` skill | How to use each part: plan, spec, phase, card, task, and doing a card. |
-| `spec-writer` skill | Writes specs: what becomes true and why, with no technology. |
-| `phase-writer` skill | Writes phases, cards, outcomes and tasks from the specs. |
-| `todo-writer` skill | Writes one card's build steps just before it is built. |
+| `runtime-rowhouse` skill | How to use each part: plan, spec, phase, card, task, and doing a card. |
+| `runtime-spec-writer` skill | Writes specs: what becomes true and why, with no technology. |
+| `runtime-plan-writer` skill | Writes the plan from the specs: phases, cards, outcomes and tasks. Adds one card, or cleans up a plan you have. |
+| `runtime-todo-writer` skill | Writes one card's build steps just before it is built. |
 | `outcome-oracle` agent | Judges each card: would its tasks alone make its outcome true? |
 
 ## How the parts fit
 
 | Part | What it is | Who writes it |
 | --- | --- | --- |
-| Plan | One project's work. | You, or `spec-writer` |
-| Spec | What becomes true for a person, and why. A plan holds one or more, by name. | `spec-writer` |
-| Phase | A step toward one or more specs, with a testable outcome and an exit check. | `phase-writer` |
-| Card | One sitting's work in one phase: an outcome, a check, its blockers and at least one task. | `phase-writer` |
-| Task | Something the finished card must meet, or a decision that was made. | `phase-writer` |
-| Todo | The card's build steps, written just before it is built. | `todo-writer` |
+| Plan | One project's work. | You, or `runtime-spec-writer` |
+| Spec | What becomes true for a person, and why. A plan holds one or more, by name. | `runtime-spec-writer` |
+| Phase | A step toward one or more specs, with a testable outcome and an exit check. | `runtime-plan-writer` |
+| Card | One sitting's work in one phase: an outcome, a check, its blockers and at least one task. | `runtime-plan-writer` |
+| Task | Something the finished card must meet, or a decision that was made. | `runtime-plan-writer` |
+| Todo | The card's build steps, written just before it is built. | `runtime-todo-writer` |
 
 Two cards keep a phase honest:
 
@@ -60,9 +60,15 @@ Two cards keep a phase honest:
 
 A phase stays open until every card in it is done, those two included.
 
+## Add to a plan, or fix one
+
+- **Add one card or task:** `/runtime-plan-writer add <what you need>`. It looks for a card that already covers it first.
+- **Fix a plan that has drifted:** `/runtime-plan-writer cleanup <plan>`. It fixes cards nobody has started, lists what only you can
+  decide, and shows the grade before and after.
+
 ## Track work by call
 
-Give your agent the notes from a call and ask it to plan them with `/phase-writer`. It tags each task with the call, such
+Give your agent the notes from a call and ask it to plan them with `/runtime-plan-writer`. It tags each task with the call, such
 as `call:2026-12-22`, and keeps the line of your notes the task came from. A task can carry more than one call.
 
 Then ask "what is done from the December 22 call?" You get the number of its tasks done, and each one under its own phase

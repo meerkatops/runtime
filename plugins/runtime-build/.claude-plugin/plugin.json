@@ -1,7 +1,7 @@
 {
   "name": "runtime-build",
   "displayName": "Runtime build",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Builds one thing a person can do in a product, end to end: the story said back, reuse first, the whole feature thin, then one part real at a time, tried after each",
   "author": {
     "name": "Meerkat Holdings LLC"
