@@ -20,8 +20,8 @@ const REASON_CHARS = 600;
  *
  * @typedef {object} Tools What a request needs beyond a tool's structured content.
  * @property {(name: string) => Promise<string[]>} required the arguments tools/list says `name` requires
- * @property {(name: string, args: Record<string, unknown>) => Promise<{ text: string, isError: boolean }>} run
- *   one tool call, answering in Rowhouse's own words, a refusal included
+ * @property {(name: string, args: Record<string, unknown>) => Promise<{ text: string, isError: boolean, structured?: any }>} run
+ *   one tool call, answering in Rowhouse's own words, a refusal included; `structured` only on a held refusal
  * @property {(name: string, args: Record<string, unknown>) => Promise<Written>} write
  *   `run`, keeping the structured content that tells one refusal from another
  * @property {(name: string, args: Record<string, unknown>) => Promise<Read>} read
@@ -98,8 +98,9 @@ function toolsOf(link) {
       return tool.inputSchema?.required ?? [];
     },
     run: async (name, args) => {
-      const { text, isError } = await write(name, args);
-      return { text, isError };
+      const { text, isError, structured } = await write(name, args);
+      // Only a held refusal keeps its structured content: the page confirms over the holds it lists.
+      return { text, isError, ...(isError && structured?.code === "held" ? { structured } : {}) };
     },
     read: async (name, args) => readOf(name, await link.request("tools/call", { name, arguments: args })),
   };

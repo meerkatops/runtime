@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.16
+
+- One Plans page to read and to edit: the plan list, each plan with its phases and cards, a card with its tasks, and the plan's specs, in light and dark and on a phone's width. Every plan, card and spec has its own address, so a link opens where you were.
+- Edit a spec where you read it, in a rich text editor: save it, name a version, or bring an earlier one back. A save over someone's newer text is refused and keeps your draft.
+- Dropping a card or archiving a plan another session holds works from the page: it names who holds it and asks first.
+
 ## 0.4.15
 
 - `drop_card` and `archive_plan` no longer end another session's work unnoticed. When another session holds the card, its phase or any card of the plan, they are refused and name who holds it. Going ahead takes `over_hold: true` with a reason, which the plan's history keeps.

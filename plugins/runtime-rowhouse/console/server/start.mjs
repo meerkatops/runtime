@@ -9,7 +9,7 @@ import { claim } from "./single.mjs";
 let release;
 try {
   const settings = config();
-  release = claim(settings.home, fileURLToPath(import.meta.url));
+  release = await claim(settings.home, fileURLToPath(import.meta.url));
   if (release === undefined) {
     process.stdout.write("Rowhouse's console server is already running.\n");
   } else {
@@ -19,9 +19,11 @@ try {
     const { startPiece } = await import("./piece.mjs");
     const piece = await startPiece(settings);
     process.stdout.write(`Rowhouse's console api is live at ${piece.api}\n`);
-    const stop = () => { piece.stop().finally(() => { release?.(); process.exit(0); }); };
-    process.once("SIGTERM", stop);
-    process.once("SIGINT", stop);
+    let stopping;
+    // Kept listening: several starting at once each ask, and an unheard second signal would kill mid-stop.
+    const stop = () => { stopping ??= piece.stop().finally(() => { release?.(); process.exit(0); }); };
+    process.on("SIGTERM", stop);
+    process.on("SIGINT", stop);
   }
 } catch (err) {
   release?.();

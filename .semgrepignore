@@ -2,3 +2,5 @@
 # The plugin's own code (dist/, scripts/, hooks/, examples/) is scanned.
 plugins/runtime-core/node_modules/
 plugins/runtime-core/.next/
+# runtime-rowhouse's built page: one minified, generated file, over the size semgrep reads.
+plugins/runtime-rowhouse/console/dist/pages.js
