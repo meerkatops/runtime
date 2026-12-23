@@ -11,7 +11,7 @@ Each phase can hold two cards beside the ones that build it. Both are ordinary c
 | Field | Text |
 | --- | --- |
 | `outcome` | The spec, the docs and the cards ahead say what `<phase>` really built. |
-| `check` | Read each against the running product: nothing in them is untrue. |
+| `check` | Read each line against the running product and list every one that was wrong with its fix. A second read finds none wrong. |
 | `tasks` | `<phase>`'s exit check passes on the finished work. |
 | | The spec and the project's docs match what was built; each line that did not is corrected. |
 | | Every open card and phase ahead still holds; each that did not is changed or dropped with a reason. |

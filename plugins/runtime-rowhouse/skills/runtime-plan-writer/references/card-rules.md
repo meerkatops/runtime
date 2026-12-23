@@ -1,6 +1,6 @@
 # What a card needs
 
-phase-writer writes each card to these rules, and the `outcome-oracle` agent judges it by them. They live only here. Card size, call tags and the `Covers` line are phase-writer's own to check; the oracle does not judge them.
+runtime-plan-writer writes each card to these rules, and the `outcome-oracle` agent judges it by them. They live only here. Card size, call tags and the `Covers` line are runtime-plan-writer's own to check; the oracle does not judge them.
 
 | Rule | Breaking it is |
 | --- | --- |

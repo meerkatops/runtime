@@ -1,6 +1,6 @@
 ---
 name: outcome-oracle
-description: Judges one Rowhouse card before anyone builds it on one question - if a session did exactly the card's tasks and nothing else, would its outcome become true? Use when a card is written or changed, before it is taken; give it the card's outcome, check and tasks, each task with its kind, and the full path of phase-writer's card-rules.md.
+description: Judges one Rowhouse card before anyone builds it on one question - if a session did exactly the card's tasks and nothing else, would its outcome become true? Use when a card is written or changed, before it is taken; give it the card's outcome, check and tasks, each task with its kind, and the full path of runtime-plan-writer's card-rules.md.
 tools: Read
 omitClaudeMd: true
 ---

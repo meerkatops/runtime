@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.17
+
+- The skills now share one prefix, so you can tell them from other plugins' skills: `/runtime-rowhouse`, `/runtime-spec-writer`, `/runtime-plan-writer` and `/runtime-todo-writer`. The old names are gone.
+- `/runtime-plan-writer`, which was `phase-writer`, is the one skill to call for a plan. It runs `/runtime-spec-writer` first when a plan has no spec, and grades what it wrote (`references/grade.md`).
+- `/runtime-plan-writer add` adds one card or task to a plan you have, and `/runtime-plan-writer cleanup <plan>` fixes one that has drifted, without changing what you asked for.
+- Two of the server's messages still say `phase-writer`; they mean `/runtime-plan-writer`.
+
 ## 0.4.16
 
 - One Plans page to read and to edit: the plan list, each plan with its phases and cards, a card with its tasks, and the plan's specs, in light and dark and on a phone's width. Every plan, card and spec has its own address, so a link opens where you were.
