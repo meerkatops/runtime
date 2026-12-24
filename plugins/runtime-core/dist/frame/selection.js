@@ -1,5 +1,5 @@
 export const PROJECT_PARAM = "project";
-export const FRAME_COOKIES = { nav: "runtime.nav", dev: "runtime.dev", theme: "runtime.theme", width: "runtime.rail" };
+export const FRAME_COOKIES = { nav: "runtime.nav", theme: "runtime.theme", width: "runtime.rail" };
 export const RAIL_WIDTH = { min: 224, max: 360 };
 export function railWidthOf(value) {
     const px = value === undefined || !/^\d{1,4}$/.test(value) ? RAIL_WIDTH.min : Number(value);

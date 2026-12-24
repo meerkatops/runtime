@@ -8,11 +8,17 @@ const overlaps = (a, b) => a === b || a.startsWith(`${b}/`) || b.startsWith(`${a
 export class Registry {
     #now;
     #held = new Map();
+    #uninstalled;
+    #log;
     constructor(options = {}) {
         this.#now = options.now ?? Date.now;
+        this.#uninstalled = options.uninstalled ?? (() => false);
+        this.#log = options.log ?? (() => undefined);
     }
     register(manifest, pid, root) {
         this.#sweep();
+        if (this.#uninstalled(root))
+            throw refuse("plugin_uninstalled", `${manifest.plugin}'s plugin is no longer installed.`, "Install it again, then start a new session.", 409);
         for (const route of manifest.routes.map(trimmed)) {
             if (route === "/")
                 throw refuse("route_taken", `The route ${route} is Runtime's own home page.`, `Rename the route in ${manifest.plugin}'s shell-manifest.json to a path below /, such as /${manifest.plugin}.`, 409);
@@ -80,9 +86,13 @@ export class Registry {
     }
     #sweep() {
         for (const [plugin, held] of this.#held) {
-            for (const [pid, { at }] of held)
-                if (this.#now() - at > DROP_AFTER_MS)
+            for (const [pid, { at, root }] of held) {
+                const removed = this.#uninstalled(root);
+                if (removed)
+                    this.#log(`dropped ${plugin} pid ${String(pid)}: its plugin is no longer installed`);
+                if (removed || this.#now() - at > DROP_AFTER_MS)
                     held.delete(pid);
+            }
             if (held.size === 0)
                 this.#held.delete(plugin);
         }

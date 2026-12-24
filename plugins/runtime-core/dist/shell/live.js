@@ -1,6 +1,7 @@
 import { request } from "node:http";
 import { readBody } from "../core/body.js";
 import { sameOriginHref } from "../core/href.js";
+import { pluginAsset } from "./assets.js";
 import { ownAgent } from "./own-agent.js";
 import { SHELL_TOKEN_HEADER } from "./token.js";
 const KEY = Symbol.for("runtime-core.live-shell");
@@ -14,6 +15,19 @@ export function setLiveShell(shell) {
 }
 export function liveShell() {
     return globalThis[KEY];
+}
+export function readAsset(path) {
+    const shell = liveShell();
+    if (shell === undefined)
+        return undefined;
+    try {
+        return pluginAsset(shell.registry, path).body.toString("utf8");
+    }
+    catch (err) {
+        if (err instanceof Error && "code" in err)
+            return undefined;
+        throw err;
+    }
 }
 export function askPiece(plugin, path) {
     const shell = liveShell();

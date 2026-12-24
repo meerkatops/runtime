@@ -8,6 +8,7 @@ export interface RailPiece {
     readonly groups: readonly NavGroup[];
     readonly icons: Readonly<Record<string, string>>;
     readonly bundle: string;
+    readonly tinted?: ReadonlySet<string>;
 }
 export interface RailItem {
     readonly plugin: string;
@@ -23,16 +24,20 @@ export type RailIcon = {
 } | {
     readonly kind: "svg";
     readonly src: string;
+    readonly tint?: true;
 } | {
     readonly kind: "dot";
 };
 export interface RailGroup {
     readonly label: string | undefined;
     readonly icon: RailIcon | undefined;
+    readonly route: string | undefined;
+    readonly what: string | undefined;
     readonly items: readonly RailItem[];
 }
 export interface RailSection {
     readonly label: string;
     readonly groups: readonly RailGroup[];
 }
+export declare function iconAssetPath(plugin: string, bundle: string, path: string): string;
 export declare function buildRail(pieces: readonly RailPiece[]): readonly RailSection[];

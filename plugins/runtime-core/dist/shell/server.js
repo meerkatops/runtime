@@ -13,6 +13,7 @@ import { serveHealthSocket } from "./health-socket.js";
 import { shellHealth } from "./health.js";
 import { listenLoopback } from "./listen.js";
 import { setLiveShell } from "./live.js";
+import { isUninstalled } from "./installed.js";
 import { ownCoreRoot, ownCoreVersion } from "./locate-core.js";
 import { callerLookup } from "./peer.js";
 import { Registry } from "./registry.js";
@@ -40,7 +41,7 @@ export function mapRefused(req) {
 }
 export async function startShellServer(options) {
     const { port, log } = options;
-    const registry = new Registry();
+    const registry = new Registry({ uninstalled: isUninstalled, log });
     const core = ownCoreVersion();
     const startedAt = new Date().toISOString();
     let token = "";
