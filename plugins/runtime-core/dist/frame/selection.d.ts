@@ -1,7 +1,6 @@
 export declare const PROJECT_PARAM = "project";
 export declare const FRAME_COOKIES: {
     readonly nav: "runtime.nav";
-    readonly dev: "runtime.dev";
     readonly theme: "runtime.theme";
     readonly width: "runtime.rail";
 };

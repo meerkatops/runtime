@@ -17,7 +17,6 @@ export interface FrameProps {
     readonly side?: ReactNode;
     readonly account?: string;
     readonly collapsed?: boolean;
-    readonly dev?: boolean;
     readonly width?: number;
     readonly children?: ReactNode;
 }

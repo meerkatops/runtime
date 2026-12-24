@@ -22,6 +22,9 @@ The first line adds the public marketplace named `runtime` from the GitHub repos
   `http://runtime.localhost:7747` in a browser. If the name does not resolve, `http://127.0.0.1:7747` opens the same page.
 - Or, in a session, type `/runtime-core:console`. It starts the console, or finds the one already running, and prints its address.
 - `RUNTIME_SHELL_PORT` moves it to another port; set it the same for every piece.
+- The menu comes only from the installed pieces' own manifests. A piece's one-color SVG icon (`currentColor` or black)
+  takes the menu's text color; an icon with other colors is drawn as its file has them. Uninstalling a plugin takes its
+  rows away, even while its process still runs.
 - A piece appears in the console when it starts and registers itself. `examples/hello-piece` is a working one to read: its page, its api
   and the files every piece copies.
 

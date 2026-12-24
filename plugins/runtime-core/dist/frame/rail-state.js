@@ -32,7 +32,6 @@ function RailDivider(props) {
 }
 export function FrameShell(props) {
     const [collapsed, setCollapsed] = useState(props.collapsed);
-    const [dev, setDev] = useState(props.dev);
     const [open, setOpen] = useState(false);
     const [width, setWidth] = useState(props.width);
     useEffect(() => { document.documentElement.style.setProperty("--rail", `${String(width)}px`); }, [width]);
@@ -55,10 +54,6 @@ export function FrameShell(props) {
                 remember(FRAME_COOKIES.nav, collapsed ? "full" : "rail");
                 setCollapsed(!collapsed);
                 return;
-            case "dev":
-                remember(FRAME_COOKIES.dev, dev ? "off" : "on");
-                setDev(!dev);
-                return;
             case "open":
                 setOpen(!open);
                 return;
@@ -68,17 +63,13 @@ export function FrameShell(props) {
             }
         }
     };
-    const className = ["app", collapsed ? "app-collapsed" : "", dev ? "" : "app-nodev", open ? "app-open" : ""].filter((c) => c !== "").join(" ");
-    return (_jsx(State.Provider, { value: { collapsed, dev, open, toggle }, children: _jsxs("div", { className: className, children: [props.children, collapsed ? null : _jsx(RailDivider, { width: width, onWidth: onWidth }), _jsx("div", { className: "rail-scrim", hidden: !open, onClick: () => { setOpen(false); } })] }) }));
+    const className = ["app", collapsed ? "app-collapsed" : "", open ? "app-open" : ""].filter((c) => c !== "").join(" ");
+    return (_jsx(State.Provider, { value: { collapsed, open, toggle }, children: _jsxs("div", { className: className, children: [props.children, collapsed ? null : _jsx(RailDivider, { width: width, onWidth: onWidth }), _jsx("div", { className: "rail-scrim", hidden: !open, onClick: () => { setOpen(false); } })] }) }));
 }
 export function CollapseButton(props) {
     const { collapsed, toggle } = useFrame();
     const label = collapsed ? "Expand the menu" : "Collapse the menu";
     return (_jsx("button", { "data-agentic-control-id": "rail.collapse", type: "button", className: "rail-btn rail-collapse", "aria-label": label, title: label, onClick: () => { toggle("collapsed"); }, children: collapsed ? props.expand : props.collapse }));
-}
-export function DevButton(props) {
-    const { dev, toggle } = useFrame();
-    return (_jsx("button", { "data-agentic-control-id": "rail.dev", type: "button", className: "rail-btn", "aria-pressed": dev, title: "Developer view: show how the pipeline works", onClick: () => { toggle("dev"); }, children: props.icon }));
 }
 export function MenuButton(props) {
     const { open, toggle } = useFrame();

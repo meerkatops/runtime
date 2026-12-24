@@ -14,6 +14,8 @@ export interface PluginEntry {
 }
 export interface RegistryOptions {
     readonly now?: () => number;
+    readonly uninstalled?: (root: string) => boolean;
+    readonly log?: (line: string) => void;
 }
 export declare class Registry {
     #private;
