@@ -1,9 +1,10 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "runtime": {
+      "type": "stdio",
       "command": "./bin/runtime",
       "args": ["mcp"],
-      "cwd": ".",
       "env": { "RUNTIME_CAPABILITIES": "chat" }
     }
   }
