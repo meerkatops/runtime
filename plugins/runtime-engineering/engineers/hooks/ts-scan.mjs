@@ -2,7 +2,7 @@
 // The hook uses only `owners` (which tsconfig's program includes a file). `scan` (the AST checks: `any` incl.
 // `Array<any>`/`as any`/`<any>`, non-null `!`, `as unknown as`, `@ts-ignore`, `@ts-nocheck`, a reasonless
 // `@ts-expect-error`, each with its full line span) and `configs` (effective strictness through `extends`,
-// before vs after) are kept as graders for the eval suite; no hook runs them.
+// before vs after) are run by no hook.
 // Usage: node ts-scan.mjs <dir of a typescript package>   (request JSON on stdin)
 // Request: { scan?: [{path, text, test}], owners?: {root, files, gone?, cacheDir?}, configs?: {root, before, after} }
 // Reply:   { scan: {path: [{rule, start, end}]}, owners: {file: config|null}, goneConfigs: [config], configs: {...} }

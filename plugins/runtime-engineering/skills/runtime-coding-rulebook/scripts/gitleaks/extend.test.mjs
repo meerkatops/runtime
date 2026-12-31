@@ -42,32 +42,25 @@ const CASES = [
   ["mo-twilio-api-key", "m.ts", `client(${join2('"S', 'K')}${hex(32, 19)}", "${word(32, 20)}")`],
   ["mo-twilio-api-key", "n.ts", `client(${join2('"A', 'C')}${hex(32, 21)}", "${word(32, 22)}")`],
   ["mo-twilio-auth-token", "o.env.ts", `const TWILIO_AUTH_TOKEN = "${hex(32, 23)}";`],
-  ["mo-exchange-refresh-token", "hub.json", `{"refresh_token": "${word(40, 24)}"}`],
-  ["mo-exchange-auth-file", ".runtime/hub/laptop/auth.json", "{}"],
-  ["mo-exchange-machine-key", "keys/machine.key", "x"],
-  ["mo-exchange-api-token-file", "secrets/api-token", "x"],
-  ["mo-exchange-api-token", "q.sh", `api-token: ${hex(64, 25)}`],
   ["mo-jwt", "r.ts", `const t = "${join2("ey", "J", word(20, 26))}.${join2("ey", "J", word(30, 27))}.${word(43, 28)}";`],
   ["mo-bearer-header", "s.http", `${join2("Author", "ization")}: Bearer ${word(40, 29)}`],
   ["mo-session-transcript", ".claude/projects/repo/session.jsonl", "{}"],
   ["mo-session-transcript", ".codex/sessions/2026/11/22/x.jsonl", "{}"],
-  ["mo-session-transcript", "logs/rollout-2026-11-22.jsonl", "{}"],
+  ["mo-session-transcript", "logs/rollout-1.jsonl", "{}"],
   ["mo-session-transcript-content", "notes/renamed.jsonl", '{"parentUuid":null,"sessionId":"abc","type":"user"}'],
   ["mo-session-transcript-content", "backup/x.jsonl", '{"type":"session_meta","payload":{}}'],
   ["mo-dotenv-value", ".env.local.backup", `TOKEN=${word(20, 34)}`],
-  ["mo-exchange-refresh-token", "hub2.json", `{"refresh_token": "${word(12, 35)}.${word(12, 36)}-${word(8, 37)}/${word(6, 38)}="}`],
 ];
 
 const CLEAN = [
-  ["evidence.json", `{"machine_key": "${word(43, 30)}", "client": "${join2("client_", "01", "ABCDEFGHJKMNPQRSTVWXYZ012")}"}`],
+  ["evidence.json", `{"client": "${join2("client_", "01", "ABCDEFGHJKMNPQRSTVWXYZ012")}"}`],
   ["src/hash.ts", `export const SHA = "${hex(64, 31)}";`],
   [".env.example", "API_BASE=\nDATABASE_URL=\n"],
-  ["src/flow.ts", "export const flow_gpm = 250;\nconst task_runner = 'desk-lamp';\n"],
+  ["src/flow.ts", "export const belt_fpm = 250;\nconst task_runner = 'desk-lamp';\n"],
   ["infra/variables.tfvars", 'region = "us-central1"\n'],
   ["web/src/crash.test.ts", "expect(redact('Authorization: Bearer abc.def')).toBe('Authorization: [redacted]');"],
 ];
 
-/** Each finding's rule id and file, from one gitleaks run over a folder holding the given files. */
 function scan(files) {
   const root = mkdtempSync(join(tmpdir(), "gitleaks-extend-"));
   const tree = join(root, "tree");
@@ -101,11 +94,11 @@ test("placeholders and ordinary code raise none of our rules", () => {
   assert.deepEqual(ours, []);
 });
 
-test("the public half of a machine key and a client id raise nothing at all", () => {
+test("a client id raises nothing at all", () => {
   assert.deepEqual(scan([CLEAN[0]]), []);
 });
 
 test("a secret on the same line as a public identifier is still found", () => {
-  const line = `{"machine_key": "${word(43, 32)}", "key": "${join2("sk", "-ant-", "api03-", word(90, 33))}"}`;
+  const line = `{"client": "${join2("client_", "01ABCDEFGHJKMNPQRSTVWXYZ01")}", "key": "${join2("sk", "-ant-", "api03-", word(90, 33))}"}`;
   assert.ok(scan([["evidence2.json", line]]).some((f) => f.rule === "mo-anthropic-key"));
 });

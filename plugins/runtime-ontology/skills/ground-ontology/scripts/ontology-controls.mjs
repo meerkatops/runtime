@@ -1,9 +1,12 @@
 // @ts-check
-// Reading a product's controls: its control registry held to the ontology, and the control ids its source carries
-// held to the registry. The exists check and runtime-agentic-controls' check-controls.mjs both read controls through here.
+// The exists check and runtime-agentic-controls' check-controls.mjs both read controls here, so a change reaches both.
+import { execFileSync } from "node:child_process";
+import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { blockAt, placeOf } from "./ontology-code.mjs";
 import { commentKind } from "./ontology-comments.mjs";
-import { isRecord, readJson, records, strings, text, validate } from "./ontology-input.mjs";
+import { InputError, isRecord, readJson, records, strings, text, validate } from "./ontology-input.mjs";
+import { ONTOLOGY_LISTS, REGISTRY_LISTS, isPartPath, withParts } from "./ontology-parts.mjs";
+import { MAX_CONTROL_TEXT, templateFits } from "./ontology-template.mjs";
 import { callArguments, valueLiterals, valueText } from "./ontology-values.mjs";
 
 /** @typedef {import("./ontology-input.mjs").Finding} Finding */
@@ -45,15 +48,13 @@ import { callArguments, valueLiterals, valueText } from "./ontology-values.mjs";
  * @property {Set<string>} exempt the places of the template literals a verified family declares: no pattern finding, no pattern credit
  */
 
-/** The attribute runtime-agentic-controls puts on every control a person uses. */
 export const CONTROL_ATTRIBUTE = "data-agentic-control-id";
 
 /**
- * Reads a control registry and checks its shape against the schema's controlRegistry.
- * @param {string} file @param {Json} defs @param {Finding[]} out @returns {Registry | null} the registry, or null when its shape fails
+ * @param {string} file @param {Json} defs @param {Finding[]} out @param {Json} [registry] the document, its parts merged
+ * @returns {Registry | null} the registry, or null when its shape fails
  */
-export function readRegistry(file, defs, out) {
-  const registry = readJson(file);
+export function readRegistry(file, defs, out, registry = readJson(file)) {
   /** @type {Finding[]} */
   const shapeFindings = [];
   validate(defs.controlRegistry, defs, registry, "", shapeFindings);
@@ -68,7 +69,7 @@ export function readRegistry(file, defs, out) {
 }
 
 /**
- * The view of an ontology a control needs, read leniently from its records.
+ * Read leniently: the ontology's shape is not checked here.
  * @param {Json} onto @returns {OntologyView}
  */
 export function ontologyView(onto) {
@@ -89,10 +90,7 @@ export const hasPersonOnlyRule = (action) => records(action.rules).some((r) => t
 /** @param {Json} action @returns {boolean} an agent may never run it: agent "never", or its alias the person-only rule (rule 15) */
 export const isPersonOnly = (action) => text(action, "agent") === "never" || hasPersonOnlyRule(action);
 
-/**
- * A control's requires, reads and writes copy its action's: each one given must equal the action's as a set.
- * @param {Json} control @param {Json} action @param {string} at @param {Finding[]} out
- */
+/** @param {Json} control @param {Json} action @param {string} at @param {Finding[]} out */
 function checkCopies(control, action, at, out) {
   for (const side of ["requires", "reads", "writes"]) {
     if (!Array.isArray(control[side])) continue;
@@ -101,14 +99,12 @@ function checkCopies(control, action, at, out) {
     const missing = [...theirs].filter((x) => !mine.has(x));
     if (extra.length === 0 && missing.length === 0) continue;
     const diff = [extra.length > 0 ? `adds ${extra.join(", ")}` : "", missing.length > 0 ? `lacks ${missing.join(", ")}` : ""].filter(Boolean).join(" and ");
-    out.push({ rule: "copy", at: `${at}/${side}`, message: `control ${text(control, "id")}'s ${side} differ from its action ${text(action, "id")}'s: it ${diff}; leave ${side} out and a reader takes them from the action (rule 4)` });
+    out.push({ rule: "copy", at: `${at}/${side}`, control: text(control, "id"), message: `control ${text(control, "id")}'s ${side} differ from its action ${text(action, "id")}'s: it ${diff}; leave ${side} out and a reader takes them from the action (rule 4)` });
   }
 }
 
 /**
- * Every control has one record, names a declared object type and an action on it, and reads and writes declared
- * ObjectType.field names; an api or tool control's action declares its inputs, and a control's requires, reads and
- * writes, when given, equal its action's.
+ * Rules 4 and 15.
  * @param {Json[]} controls @param {OntologyView} view @param {Finding[]} out
  */
 export function checkRegistry(controls, view, out) {
@@ -120,6 +116,7 @@ export function checkRegistry(controls, view, out) {
     const seen = first.get(id);
     if (seen === undefined) first.set(id, i);
     else out.push({ rule: "two-owners", at, message: `control ${id} is declared twice (controls ${seen} and ${i}); one concept has one record` });
+    if (id.length > MAX_CONTROL_TEXT) out.push(overCap("control", `${at}/id`, "control id"));
     if (!view.fieldsOf.has(object)) out.push({ rule: "control", at: `${at}/object`, message: `control ${id} is registered against "${object}", which is not an object type` });
     const actsOn = view.actionObject.get(action);
     if (actsOn === undefined) out.push({ rule: "control", at: `${at}/action`, message: `control ${id} runs "${action}", which is not a declared action` });
@@ -127,10 +124,13 @@ export function checkRegistry(controls, view, out) {
     const kind = text(control, "kind");
     const record = view.actions?.get(action);
     if ((kind === "api" || kind === "tool") && view.personOnly?.has(action) === true) {
-      out.push({ rule: "person-only", at: `${at}/kind`, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which is person-only: an agent surface must leave it out (rule 15)` });
+      out.push({ rule: "person-only", at: `${at}/kind`, control: id, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which is person-only: an agent surface must leave it out (rule 15)` });
+    }
+    if ((kind === "api" || kind === "tool") && record !== undefined && view.personOnly?.has(action) !== true && text(record, "agent") === "") {
+      out.push({ rule: "agent-mark", at: `${at}/kind`, control: id, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which says no agent: a missing agent reads as never, so no agent is given it; mark the action agent "allowed", "propose" or "never" (rule 15)` });
     }
     if ((kind === "api" || kind === "tool") && record !== undefined && view.personOnly?.has(action) !== true && !isRecord(record.inputs)) {
-      out.push({ rule: "inputs", at: `${at}/kind`, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)` });
+      out.push({ rule: "inputs", at: `${at}/kind`, control: id, message: `control ${id} is ${kind === "api" ? "an api" : "a tool"} control for ${action}, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)` });
     }
     if (record !== undefined) checkCopies(control, record, at, out);
     for (const side of ["reads", "writes"]) {
@@ -144,7 +144,7 @@ export function checkRegistry(controls, view, out) {
   });
 }
 
-/** Files that can carry a screen are the code files whose comments can be blanked, so prose, data and a language whose comments would be read as code are never read as one; a control on such a screen is reported on no screen. Tests build their own ids and are no screen. */
+/** Only code whose comments can be blanked is read as a screen, never prose; a test builds its own ids. */
 const isScreenCode = (/** @type {string} */ path) => commentKind(path) !== null;
 const TEST_CODE = /\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)(?:tests?|__tests__)\//i;
 const CONTROL_PROP = /\b\w*[cC]ontrolId\b/g;
@@ -153,15 +153,12 @@ const CONTROL_PROP = /\b\w*[cC]ontrolId\b/g;
 const MIN_FIXED_TEXT = 3;
 
 /**
- * Every way a screen sets a control id: the attribute as a JSX attribute or an object key (`"data-agentic-control-id": "x"`,
- * MUI's slotProps and inputProps), and a prop named like controlId that a parent passes down, which a child may use whole
- * or as a prefix. What follows each is read by ontology-values.mjs: a literal, or each literal branch of a conditional;
- * a value with `${...}` is a pattern, never an id.
+ * A controlId prop counts too: a child may use what its parent passes down whole or as a prefix.
  * @param {string} attribute @returns {{ setter: RegExp, prop: RegExp }}
  */
 function setters(attribute) {
   return {
-    setter: new RegExp(`${attribute}["']?\\s*([:=])(?![=>])\\s*`, "g"),
+    setter: new RegExp(`${attribute.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']?\\s*([:=])(?![=>])\\s*`, "g"),
     prop: new RegExp(`\\b(\\w*[cC]ontrolId)["']?\\s*([:=])(?![=>])\\s*`, "g"),
   };
 }
@@ -173,8 +170,7 @@ function callOf(name) {
 }
 
 /**
- * The value a line gives the attribute after `=` or `:`, on that line: a braced expression to its closing brace, a
- * quoted string to its closing quote, else to the next space or comma.
+ * The value on that line alone.
  * @param {string} rest @returns {string}
  */
 function valueOf(rest) {
@@ -192,8 +188,7 @@ function valueOf(rest) {
 }
 
 /**
- * The fixed text of a pattern, and whether the pattern is too wide to credit anything: under three characters of
- * fixed text, or no fixed text before the first `${...}` and none after the last.
+ * A pattern with too little fixed text would credit nearly any control.
  * @param {string} pattern @returns {{ fixed: string, wide: boolean }}
  */
 export function patternWidth(pattern) {
@@ -203,7 +198,6 @@ export function patternWidth(pattern) {
 }
 
 /**
- * Every control id the code carries, with where each one is: literal ids, and patterns (a template literal) apart.
  * @param {Code} code @param {string} attribute @param {Set<string>} skip files not to scan
  * @param {Json[]} [carriers] calls the registry declares as making an id: `{ function, arg }`, a literal at that position of a call of that function is an id
  * @returns {ScreenIds} each to its file:line places; passed holds what a controlId prop was given: it credits a
@@ -258,8 +252,8 @@ export function sourceIds(code, attribute, skip, carriers = []) {
   return found;
 }
 
-/** @param {string} pattern a template literal's text @returns {RegExp} the ids it can name: each ${...}, or a run of them, stands for any text */
-const patternRegExp = (pattern) => new RegExp(`^${pattern.split(/(?:\$\{[^}]*\})+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`);
+/** @param {string} rule @param {string} at @param {string} what @returns {Finding} */
+const overCap = (rule, at, what) => ({ rule, at, message: `${what} at ${at} is over the ${MAX_CONTROL_TEXT} character cap, so nothing is matched against it` });
 
 /**
  * @param {ScreenIds} onScreens @param {string} id
@@ -268,15 +262,11 @@ const patternRegExp = (pattern) => new RegExp(`^${pattern.split(/(?:\$\{[^}]*\})
 const passedTo = (onScreens, id) => [...onScreens.passed.keys()].some((value) => {
   const received = [...(onScreens.passedProps.get(value) ?? [])].some((prop) => onScreens.receivers.has(prop));
   if (!received) return false;
-  return value.includes("${") ? !patternWidth(value).wide && patternRegExp(value).test(id) : value === id;
+  return value.includes("${") ? value.length <= MAX_CONTROL_TEXT && !patternWidth(value).wide && templateFits(value)(id) : value === id;
 });
 
 /**
- * Both halves: every id a screen carries is registered, every registered screen control is on a screen (named by a
- * literal, matched by a narrow pattern, given by a controlId prop whose receiver sets the attribute, or put there by a
- * verified family), and every pattern matches a registered control. A pattern too wide to mean anything is a finding
- * and credits nothing, unless a verified family declares it at its home. A control of kind api or tool has no screen to
- * be on. With `strict`, a control only a pattern credits is a finding naming that pattern and its place.
+ * A pattern too wide to mean anything credits nothing, or it would pass any control.
  * @param {Json[]} controls @param {ScreenIds} found
  * @param {string} attribute @param {Finding[]} out @param {{ strict?: boolean, families?: FamilyCredit }} [options]
  * @returns {{ literal: number, byFamily: number, byPattern: number, byPassedProp: number, none: number }} the screen controls each credit reached, the strongest credit each
@@ -295,26 +285,35 @@ export function checkScreens(controls, found, attribute, out, options = {}) {
   }
   const matchers = [];
   for (const [pattern, places] of onScreens.patterns) {
+    if (pattern.length > MAX_CONTROL_TEXT) {
+      for (const where of places) out.push(overCap("control", where, "screen control pattern"));
+      continue;
+    }
     const { fixed, wide } = patternWidth(pattern);
     if (wide) {
       for (const where of places) out.push({ rule: "control", at: where, message: `screen control pattern ${pattern} at ${where} is a pattern too wide to credit a control: its fixed text "${fixed}" is under ${MIN_FIXED_TEXT} characters or it has no fixed start or end` });
       continue;
     }
-    const test = patternRegExp(pattern);
+    const test = templateFits(pattern);
     matchers.push({ pattern, places, test });
-    if (![...registered].some((id) => test.test(id))) {
+    if (![...registered].some(test)) {
       for (const where of places) out.push({ rule: "control", at: where, message: `screen control pattern ${pattern} at ${where} matches no registered control` });
     }
   }
   for (const [value, places] of onScreens.passed) {
-    if (!value.includes("${") || !patternWidth(value).wide) continue;
+    if (!value.includes("${")) continue;
+    if (value.length > MAX_CONTROL_TEXT) {
+      for (const where of places) out.push(overCap("control", where, "controlId value"));
+      continue;
+    }
+    if (!patternWidth(value).wide) continue;
     for (const where of places) out.push({ rule: "control", at: where, message: `controlId value ${value} at ${where} is a pattern too wide to credit a control: its fixed text "${patternWidth(value).fixed}" is under ${MIN_FIXED_TEXT} characters or it has no fixed start or end` });
   }
   const credit = { literal: 0, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 };
   for (const control of controls) {
     const id = text(control, "id");
     if ((text(control, "kind") || "screen") !== "screen") continue;
-    const by = matchers.find(({ test }) => test.test(id));
+    const by = matchers.find(({ test }) => test(id));
     if (onScreens.ids.has(id)) credit.literal++;
     else if (credited.has(id)) credit.byFamily++;
     else if (by !== undefined) {
@@ -329,12 +328,10 @@ export function checkScreens(controls, found, attribute, out, options = {}) {
   return credit;
 }
 
-/** An api control's surface that names a route: a path, after an optional method (`/api/x`, `POST /api/x`). */
 const ROUTE_SURFACE = /^(?:[A-Z]+\s+)?(\/\S*)$/;
 
 /**
- * Every api control whose surface names a route has that route as a string literal in some code file under the code
- * root, read by the walk the screen check uses (comments blanked, tests skipped).
+ * A route is looked for where the screen check looks, so one in a comment or a test counts for nothing.
  * @param {Json[]} controls @param {Code} code @param {Set<string>} skip files not to scan @param {Finding[]} out
  */
 export function checkRoutes(controls, code, skip, out) {
@@ -349,16 +346,12 @@ export function checkRoutes(controls, code, skip, out) {
     for (const route of unseen) if (['"', "'", "`"].some((q) => body.includes(`${q}${route}${q}`))) unseen.delete(route);
   }
   for (const { i, id, route } of routes) {
-    if (unseen.has(route)) out.push({ rule: "control", at: `registry/controls/${i}/surface`, message: `api control ${id}'s route ${route} is in no code file: no string literal "${route}" under the code root` });
+    if (unseen.has(route)) out.push({ rule: "route", at: `registry/controls/${i}/surface`, control: id, message: `api control ${id}'s route ${route} is in no code file: no string literal "${route}" under the code root` });
   }
 }
 
 /**
- * The families a registry declares. Each names a template (the text of a template literal, without its backticks), a
- * `home` where that template is set as a control id, and a `from` table its ids are built from; both are homes. A
- * member is a control whose `family` names it. A family is verified when both homes resolve, the template is set as a
- * control id inside its home's block, and the member fits the template; only then does it credit that member, and only
- * the template literals at its home are spared the too-wide refusal.
+ * Only a verified family credits its members; the format is in runtime-agentic-controls' references/registry.md.
  * @param {Json[]} controls @param {Json[]} families @param {ScreenIds} onScreens @param {Code} code @param {Finding[]} out
  * @returns {FamilyCredit}
  */
@@ -380,10 +373,15 @@ export function checkFamilies(controls, families, onScreens, code, out) {
     else out.push({ rule: "two-owners", at, message: `family ${id} is declared twice (families ${seen} and ${i}); one concept has one record` });
     const members = controls.filter((control) => text(control, "family") === id);
     if (members.length === 0) out.push({ rule: "family", at, message: `family ${id} has no member: no control names it in its family field` });
+    if (template.length > MAX_CONTROL_TEXT) {
+      out.push(overCap("family", `${at}/template`, `family ${id}'s template`));
+      return;
+    }
+    const fits = templateFits(template);
     const fitting = members.filter((member) => {
-      const fits = patternRegExp(template).test(text(member, "id"));
-      if (!fits) out.push({ rule: "family", at, message: `control ${text(member, "id")} is a member of family ${id} but does not fit its template ${template}` });
-      return fits;
+      const fit = fits(text(member, "id"));
+      if (!fit) out.push({ rule: "family", at, message: `control ${text(member, "id")} is a member of family ${id} but does not fit its template ${template}` });
+      return fit;
     });
     const home = code.resolveHome(text(family, "home"), "", `family ${id}`, `${at}/home`, out);
     const table = code.resolveHome(text(family, "from"), "", `family ${id}`, `${at}/from`, out);
@@ -400,4 +398,73 @@ export function checkFamilies(controls, families, onScreens, code, out) {
     for (const member of fitting) result.credit.add(text(member, "id"));
   });
   return result;
+}
+
+/** On a control that was there before, these rules warn; they fail only on one a change adds or touches. */
+export const NEW_RULES = new Set(["copy", "inputs", "person-only", "route", "agent-mark"]);
+
+/** Git, run from the repository the caller named, never from a folder the ontology names, and never on a bare repository it discovers. */
+const GIT = (/** @type {string} */ repo, /** @type {string[]} */ args) => execFileSync("git", ["-c", "safe.bareRepository=explicit", ...args], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 });
+
+/**
+ * @param {string} base a git ref @param {string} repo the folder named on the command line @param {string} ontologyFile @param {string} registryFile
+ * @returns {Set<string>}
+ */
+export function touchedSince(base, repo, ontologyFile, registryFile) {
+  /** @type {string} */
+  let top;
+  try {
+    top = GIT(repo, ["rev-parse", "--show-toplevel"]).trim();
+    GIT(repo, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]);
+  } catch {
+    throw new InputError(`--base ${base} is not a commit in the repository holding ${repo}`);
+  }
+  /** @param {string} file @returns {Json | null} the file as it stood at base, or null when it did not exist there */
+  const atBase = (file) => {
+    const path = relative(top, file);
+    if (path === "" || path.startsWith("..") || isAbsolute(path)) throw new InputError(`${file} is outside the repository at ${top}`);
+    try {
+      return JSON.parse(GIT(top, ["show", `${base}:${path.split("\\").join("/")}`]));
+    } catch {
+      return null;
+    }
+  };
+  /** @param {string} folder @param {string} name @returns {string[]} the parts under folder at base, absolute */
+  const partsAtBase = (folder, name) => {
+    const inside = relative(top, folder);
+    const listed = GIT(top, ["ls-tree", "-r", "-z", "--name-only", base, ...(inside === "" ? [] : ["--", inside.split("\\").join("/")])]);
+    return listed.split("\0").filter((path) => path !== "" && isPartPath(relative(inside, path), name)).map((path) => join(top, path)).sort();
+  };
+  /** @param {string} file the root file @param {string} partName @param {string[]} lists @param {boolean} fromBase @returns {unknown} root plus parts */
+  const whole = (file, partName, lists, fromBase) => {
+    const how = { folder: dirname(file), rootName: basename(file), partName, lists };
+    if (fromBase) return withParts(atBase(file), { ...how, read: atBase, files: partsAtBase(how.folder, partName) }).whole;
+    return withParts(readJson(file), { ...how, read: readJson }).whole;
+  };
+  /** @param {unknown} doc @param {string} key */
+  const byId = (doc, key) => new Map(records(isRecord(doc) ? doc[key] : []).map((r) => [text(r, "id"), JSON.stringify(r)]));
+  const [actionsWere, actionsAre] = [byId(whole(ontologyFile, "ontology.part.json", ONTOLOGY_LISTS, true), "actions"), byId(whole(ontologyFile, "ontology.part.json", ONTOLOGY_LISTS, false), "actions")];
+  const registryNow = whole(registryFile, "control-registry.part.json", REGISTRY_LISTS, false);
+  const controlsWere = byId(whole(registryFile, "control-registry.part.json", REGISTRY_LISTS, true), "controls");
+  const touched = new Set();
+  for (const control of records((/** @type {any} */ (registryNow) ?? {}).controls)) {
+    const [id, action] = [text(control, "id"), text(control, "action")];
+    if (controlsWere.get(id) !== JSON.stringify(control) || actionsWere.get(action) !== actionsAre.get(action)) touched.add(id);
+  }
+  return touched;
+}
+
+/**
+ * With no base (touched null), every new-rule finding only warns.
+ * @param {Finding[]} findings @param {Set<string> | null} touched @returns {{ failing: Finding[], warnings: Finding[] }}
+ */
+export function splitNewRules(findings, touched) {
+  /** @type {{ failing: Finding[], warnings: Finding[] }} */
+  const split = { failing: [], warnings: [] };
+  for (const f of findings) {
+    const warns = NEW_RULES.has(f.rule) && f.control !== undefined && touched?.has(f.control) !== true;
+    if (warns) split.warnings.push({ ...f, warning: true });
+    else split.failing.push(f);
+  }
+  return split;
 }

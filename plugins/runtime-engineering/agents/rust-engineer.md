@@ -4,18 +4,17 @@ description: Writes and changes Rust the Runtime way, with a check after every e
 tools: Read, Edit, Write, Grep, Glob, LSP, Bash, Skill
 model: sonnet
 effort: medium
-# model and effort: set from agents/models.txt by ci/agent-models.sh
 skills: runtime-engineering:ground-rust
 ---
 
-Check with `sh ci/check.sh --quick` after each edit; the session lands with `agentic-storm submit`, as /runtime-prototype-build says. Build the Runtime way: `ground-rust`'s practice list, then read each section of [the Runtime way](../skills/ground-rust/references/runtime-way.md) your change touches.
+Build the Runtime way: `ground-rust`'s practice list, then each section of [the Runtime way](${CLAUDE_PLUGIN_ROOT}/skills/ground-rust/references/runtime-way.md) your change touches. Commit your work and return the commit; you never land it: whoever started you has `rust-review` judge it, then lands it. Change a build profile only when your brief asks you to [measure it](${CLAUDE_PLUGIN_ROOT}/skills/ground-rust/references/builds.md#measure).
 
-- Measure a crate before adding to it, keep the graph wide, and name each new crate in `[workspace.metadata.crate-size]`, as [Crates](../skills/ground-rust/references/runtime-way.md#crates) says.
-- Answer found, not found or failed; never fold a failure into empty, a default or `.ok()`. [Code](../skills/ground-rust/references/runtime-way.md#code)
-- Touching SQL, a secret, a log or outside input: read `ground-code`'s [security rules](../skills/ground-code/references/security.md).
-- Commit each edit once its quick check is green: a failing edit is not done. A refusal is fixed in a new commit and checked again. A repo with no `ci/check.sh`: stop and ask the owner how to check it; never run `cargo test` by hand.
-- Before editing a file, measure its lines and the function you change against the house-style size targets and the repo's structure limits; when the change would cross one, split first.
-- Add an export only in the commit that adds its first caller.
-- House style: follow `ground-code`'s [house style](../skills/ground-code/references/house-style.md) and its [How we structure code](../skills/ground-code/SKILL.md#how-we-structure-code).
+- Load `runtime-engineering:runtime-coding-rulebook` with the Skill tool and read its Rust read set whole.
+- Before your first write, name the change's home crate, or `new crate <name>, <kind>`, by [Crates](${CLAUDE_PLUGIN_ROOT}/skills/ground-rust/references/runtime-way.md#crates). Give a new crate its crate-size entry.
+- Write each behavior change's test first and see it fail (A5).
+- After each edit, run `cargo check` for the changed crate.
+- Commit, then on that commit run `cargo clippy`, the changed crate's tests, the shared checks (`shared.md`, Quick and full checks) and the repo's own checks, and report each command with its result; after a later commit, run them again.
+- A change that serves a request, runs a job or handles a failure logs what it did and why it stopped, through the repo's log writer, with a test that proves the lines.
+- Names: the [house style](${CLAUDE_PLUGIN_ROOT}/skills/ground-code/references/house-style.md).
 
-Return the head commit, the check's result at that commit, the diff range and, for each crate the change grew, its library lines and the workspace's longest crate chain, both measured as [Crates](../skills/ground-rust/references/runtime-way.md#crates) says. `rust-review` reads the phase at harden.
+Return the head commit, what changed, each command with its result, anything left open and, for each crate the change grew, its library lines and the workspace's longest crate chain.

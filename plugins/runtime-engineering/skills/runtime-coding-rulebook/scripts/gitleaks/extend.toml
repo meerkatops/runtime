@@ -1,18 +1,14 @@
-# Our secret patterns, shapes only, on top of gitleaks' defaults. A repo copies this file to ci/gitleaks.toml and runs
-#   gitleaks dir --redact --config ci/gitleaks.toml .
-#   gitleaks git --redact --config ci/gitleaks.toml --log-opts=<base>..HEAD .
-# extend.test.mjs proves each rule fires on a fake of its shape.
+# Shapes only: never put a real value here.
 title = "meerkatops"
 
 [extend]
 useDefault = true
 
-# Public, never secret: the public half of a machine key and WorkOS client ids.
+# Public, never secret: WorkOS client ids.
 [[allowlists]]
 description = "public identifiers"
 regexTarget = "match"
 regexes = [
-  '''^"?(?:machine_key|from_machine|to_machine)"?\s*:\s*"[A-Za-z0-9_-]{43}"$''',
   '''^"?client_[0-9A-Z]{26}"?$''',
 ]
 
@@ -110,33 +106,6 @@ id = "mo-twilio-auth-token"
 description = "Twilio auth token by name"
 regex = '''(?i)twilio[a-z0-9_]*(?:auth[_-]?token|secret)[a-z0-9_]*["']?\s*[=:]\s*["']?[0-9a-f]{32}\b'''
 keywords = ["twilio"]
-
-[[rules]]
-id = "mo-exchange-refresh-token"
-description = "Exchange refresh token"
-regex = '''"refresh_token"\s*:\s*"[A-Za-z0-9._/+=-]{20,}"'''
-keywords = ["refresh_token"]
-
-[[rules]]
-id = "mo-exchange-auth-file"
-description = "Exchange hub auth.json"
-path = '''(?:^|/)\.runtime/hub/(?:.+/)?auth\.json$'''
-
-[[rules]]
-id = "mo-exchange-machine-key"
-description = "Exchange machine key, a raw Ed25519 seed"
-path = '''(?:^|/)machine\.key$'''
-
-[[rules]]
-id = "mo-exchange-api-token-file"
-description = "Exchange api-token file"
-path = '''(?:^|/)api-token$'''
-
-[[rules]]
-id = "mo-exchange-api-token"
-description = "A 64-hex token beside api-token or authorization; a bare 64-hex is a SHA-256"
-regex = '''(?i)(?:api[_-]?token|authorization)[^\n]{0,20}?\b[0-9a-f]{64}\b'''
-keywords = ["token", "authorization"]
 
 [[rules]]
 id = "mo-jwt"

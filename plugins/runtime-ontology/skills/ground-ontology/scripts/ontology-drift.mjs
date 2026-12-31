@@ -1,19 +1,20 @@
 // @ts-check
-// Keeping the ontology current: a diff that takes a name out of its home file, or adds a field or an action-shaped
-// export to a declared home file, must change the ontology with it. An edit to ontology.json excuses only the object
-// types and actions whose records it touched. A new file or type the ontology does not hold is a candidate, reported
-// for the engineer to add or list in ignored with a reason (a name, a path, or path#export for one export).
+// A change that moves code away from the ontology has to change both.
 import { resolve } from "node:path";
 import { blockAt } from "./ontology-code.mjs";
+import { isSource } from "./ontology-comments.mjs";
+import { stillDeclared } from "./ontology-fields.mjs";
 import { InputError, readCapped } from "./ontology-input.mjs";
-import { alterOps, isSqlFile, sqlColumnOfLine, sqlNames, sqlNormal } from "./ontology-sql.mjs";
+import { ownerOfTable, undeclaredAddedColumns } from "./ontology-alter.mjs";
+import { alterOps, isSqlFile, sqlColumnOfLine } from "./ontology-sql.mjs";
 
 /** @typedef {import("./ontology-input.mjs").Finding} Finding */
 /** @typedef {import("./ontology-exists.mjs").Named} Named */
 /** @typedef {import("./ontology-exists.mjs").Homes} Homes */
 /** @typedef {import("./ontology-code.mjs").Code} Code */
+/** @typedef {import("./ontology-exists.mjs").Owned} Owned */
 /** @typedef {{ text: string, line: number }} AddedLine a line the change adds, with its line number in the new file */
-/** @typedef {{ removed: Set<string>, added: Set<string>, addedLines: AddedLine[], created: boolean, touched: number[] }} FileChange touched: the line in the new file of each line added, and where each removed line was */
+/** @typedef {{ removed: Set<string>, added: Set<string>, addedLines: AddedLine[], removedLines: string[], created: boolean, touched: number[] }} FileChange touched: the line in the new file of each line added, and where each removed line was */
 
 const WORD = /[A-Za-z_$][\w$]*/g;
 const FIELD_LINE = /^\s*(?:pub\s+|readonly\s+)?([A-Za-z_$][\w$]*)\??\s*:/;
@@ -23,19 +24,41 @@ const ACTION_EXPORT = [
   /^\s*pub\s+(?:async\s+)?fn\s+([A-Za-z_][\w]*)/,
   /^(?:async\s+)?def\s+([A-Za-z_]\w*)/,
 ];
-// Only source files define types and actions; a new script, config or document (ci/*.sh, *.json, *.yml, *.md) is no candidate.
-const SOURCE_FILE = /\.(?:rs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|swift|rb|cs|sql)$/;
+// A page declares no type or action, so a new one is no candidate.
+const PAGE_PATH = /\.html?$/i;
 const TYPE_DECLARATION = [
   /^\s*export\s+(?:default\s+)?(?:interface|type|class|enum)\s+([A-Za-z_$][\w$]*)/,
   /^\s*pub\s+(?:struct|enum|trait)\s+([A-Za-z_]\w*)/,
   /^class\s+([A-Za-z_]\w*)/,
 ];
 
+/** @param {string} side a path as git prints it, quoted when unusual @returns {string} */
+function binaryPath(side) {
+  const quoted = side.startsWith('"') && side.endsWith('"');
+  const path = quoted ? Buffer.from(side.slice(1, -1).replace(/\\([0-7]{3}|.)/g, (_, c) => (c.length === 3 ? String.fromCharCode(parseInt(c, 8)) : c)), "latin1").toString() : side;
+  return path.replace(/^[ab]\//, "");
+}
+
+/**
+ * A .gitattributes in the change can mark source as binary, which would empty the diff that judges it.
+ * @param {string} diff @param {string} repo @param {Set<string>} homes absolute paths the ontology names as homes
+ */
+function refuseHidden(diff, repo, homes) {
+  for (const line of diff.split("\n")) {
+    if (!line.startsWith("Binary files ") || !line.endsWith(" differ")) continue;
+    const pair = line.slice("Binary files ".length, -" differ".length);
+    // A path may hold " and " itself, so every split of the pair is tried.
+    for (let at = pair.indexOf(" and "); at >= 0; at = pair.indexOf(" and ", at + 1)) {
+      const hidden = [pair.slice(0, at), pair.slice(at + " and ".length)].map(binaryPath).find((path) => isSource(path) || homes.has(resolve(repo, path)));
+      if (hidden !== undefined) throw new InputError(`the diff hides ${hidden} as binary, so its change cannot be read: make the diff with git diff --text --no-ext-diff --no-textconv`);
+    }
+  }
+}
+
 /** @param {string} line @param {RegExp[]} shapes @returns {string | undefined} */
 const firstMatch = (line, shapes) => shapes.map((re) => re.exec(line)?.[1]).find((name) => name !== undefined);
 
 /**
- * The names each changed file lost and gained and the lines it gained, from a unified diff in git diff's format.
  * @param {string} diff @param {string} repo the real path of the folder the diff's paths are relative to
  * @returns {Map<string, FileChange>} by absolute path
  */
@@ -52,7 +75,7 @@ function parseDiff(diff, repo) {
     const known = files.get(full);
     if (known !== undefined) return known;
     /** @type {FileChange} */
-    const fresh = { removed: new Set(), added: new Set(), addedLines: [], created: false, touched: [] };
+    const fresh = { removed: new Set(), added: new Set(), addedLines: [], removedLines: [], created: false, touched: [] };
     files.set(full, fresh);
     return fresh;
   };
@@ -74,6 +97,7 @@ function parseDiff(diff, repo) {
       for (const [word] of line.slice(1).matchAll(WORD)) into.add(word);
       current.touched.push(newLine);
       if (line.startsWith("+")) current.addedLines.push({ text: line.slice(1), line: newLine++ });
+      else current.removedLines.push(line.slice(1).trim());
     } else if (inHunk && line.startsWith(" ")) {
       newLine++;
     }
@@ -84,13 +108,13 @@ function parseDiff(diff, repo) {
 /**
  * @typedef {object} DriftInputs
  * @property {string} diff @property {string} repo real path the diff is relative to
- * @property {string} ontologyFile real path @property {Named[]} named @property {Homes} homes
+ * @property {string[]} ontologyFiles real paths, the root first, then its parts @property {Named[]} named @property {Homes} homes
+ * @property {Owned[]} storageTables the object types stored in a table, by its location
  * @property {Code} code @property {Set<string>} ignored paths (as Code.show prints them) and type names
  */
 
 /**
- * The lines an object type's home file gained inside the type's own block: the block its own home's symbol opens in
- * the file as it stands now, whatever the type's id is called.
+ * Judged by the block the home's symbol opens now, whatever the type's id is.
  * @param {Code} code @param {string} file @param {number} start 1-based line the type's home names @param {AddedLine[]} added @returns {string[]}
  */
 function addedInBlock(code, file, start, added) {
@@ -102,10 +126,7 @@ function addedInBlock(code, file, start, added) {
 
 const RECORD_LISTS = ["objects", "actions", "owners", "interfaces", "links", "patterns", "implementations", "ignored"];
 
-/**
- * The line range of each record of ontology.json's lists, read from the file's text.
- * @param {string} source @returns {Map<string, { id: string, first: number, last: number }[]>}
- */
+/** @param {string} source @returns {Map<string, { id: string, first: number, last: number }[]>} */
 export function recordRanges(source) {
   /** @type {Map<string, { id: string, first: number, last: number }[]>} */
   const found = new Map(RECORD_LISTS.map((list) => [list, []]));
@@ -161,8 +182,7 @@ function readOntology(file) {
 }
 
 /**
- * What an edit to ontology.json touched: the object types and actions whose records hold a changed line. An edit
- * outside every record (the description, say) touches none; a file whose records cannot be read touches all.
+ * An edit outside every record (the description, say) touches none; a file whose records cannot be read touches all.
  * @param {string} file @param {FileChange} change
  * @returns {{ whole: boolean, objects: Set<string>, actions: Set<string> }}
  */
@@ -183,20 +203,53 @@ function ontologyEdit(file, change) {
 /** @param {Code} code @param {string} file @returns {boolean} whether the file is under the code root or a named root */
 const inCode = (code, file) => code.under(file) || [...code.roots.values()].some((dir) => code.under(file, dir));
 
+// Moved code and glue define nothing new, so neither is a candidate.
+const MOVED_SHARE = 0.8;
+const GLUE = /^(?:$|\/\/|\/\*|\*|#\[|#!\[|(?:pub(?:\([^)]*\))?\s+)?(?:use|mod)\s|import\s|export\s+\*|export\s*\{|[{}()\[\];,]+$|[\w:]+(?:\s*,\s*[\w:]+)*\s*,?\s*[}]?;?$)/;
+/** @param {FileChange} change @param {Set<string>} movedText */
+function movedFile(change, movedText) {
+  const lines = change.addedLines.map((l) => l.text.trim()).filter((t) => !GLUE.test(t));
+  return lines.filter((t) => movedText.has(t)).length >= MOVED_SHARE * lines.length;
+}
+
+// A test holds no ontology object, so it raises no candidate.
+const TEST_PATH = /(?:^|\/)(?:tests?|__tests__)\/|_tests?\.rs$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.(?:py|go)$/;
+const TEST_GATE = /^#!?\[cfg\(test\)\]/;
+const LEAD_IN = /^(?:$|\/\/|(?:pub(?:\([^)]*\))?\s+)?use\s)/;
+/** @param {string} file @param {FileChange} change */
+function testOnly(file, change) {
+  if (TEST_PATH.test(file)) return true;
+  if (!file.endsWith(".rs")) return false;
+  const lines = change.addedLines.map((l) => l.text.trim());
+  const gate = lines.findIndex((t) => TEST_GATE.test(t));
+  return gate >= 0 && lines.slice(0, gate).every((t) => LEAD_IN.test(t));
+}
+
 /**
- * Drift and candidates for one diff. Drift is a finding; a candidate is reported and does not fail the check. An edit
- * to ontology.json in the diff excuses only the object types and actions whose records it touched.
+ * Drift is a finding; a candidate is reported and never fails the check.
  * @param {DriftInputs} inputs @param {Finding[]} out @param {Finding[]} candidates
  */
 export function checkDrift(inputs, out, candidates) {
   const { code, homes, ignored, named } = inputs;
+  refuseHidden(inputs.diff, inputs.repo, new Set([...named.map((n) => n.file), ...homes.objectFiles.keys(), ...homes.actionFiles]));
   const changes = parseDiff(inputs.diff, inputs.repo);
-  const ontologyChange = changes.get(inputs.ontologyFile);
-  const edit = ontologyChange === undefined ? { whole: false, objects: new Set(), actions: new Set() } : ontologyEdit(inputs.ontologyFile, ontologyChange);
+  const movedNames = new Set([...changes.values()].flatMap((c) => c.removedLines.map((l) => firstMatch(l, TYPE_DECLARATION)).filter((n) => n !== undefined)));
+  const movedText = new Set([...changes.values()].flatMap((c) => c.removedLines).filter((l) => l !== ""));
+  const edit = { whole: false, objects: new Set(), actions: new Set() };
+  for (const file of inputs.ontologyFiles) {
+    const change = changes.get(file);
+    if (change === undefined) continue;
+    const one = ontologyEdit(file, change);
+    edit.whole ||= one.whole;
+    for (const id of one.objects) edit.objects.add(id);
+    for (const id of one.actions) edit.actions.add(id);
+  }
   const touched = (/** @type {"object" | "action"} */ kind, /** @type {string} */ owner) => edit.whole || (kind === "object" ? edit.objects : edit.actions).has(owner);
-  for (const { name, file, label, kind, owner } of named) {
+  for (const held of named) {
+    const { name, file, label, kind, owner } = held;
     const change = changes.get(file);
     if (change === undefined || !change.removed.has(name) || change.added.has(name) || touched(kind, owner)) continue;
+    if (stillDeclared(code, held, homes.objectFiles.get(file)?.find((o) => kind === "object" && o.object === owner))) continue;
     out.push({ rule: "drift", at: code.show(file), message: `${label}: ${name} was removed from ${code.show(file)} by this change and the ontology did not change with it` });
   }
   for (const [file, change] of changes) {
@@ -204,6 +257,7 @@ export function checkDrift(inputs, out, candidates) {
     const shown = code.show(file);
     const owners = homes.objectFiles.get(file) ?? [];
     const sql = isSqlFile(file);
+    const test = testOnly(file, change);
     for (const owned of owners) {
       if (touched("object", owned.object)) continue;
       for (const line of addedInBlock(code, file, owned.line, change.addedLines)) {
@@ -223,29 +277,30 @@ export function checkDrift(inputs, out, candidates) {
           out.push({ rule: "drift", at: shown, message: `${shown} gains the export ${name}, shaped like an action the ontology does not declare` });
         }
       }
-    } else if (change.created && !ignored.has(shown) && SOURCE_FILE.test(file)) {
-      candidates.push({ rule: "candidate", at: shown, message: `new file ${shown} holds no declared home: add what it defines to the ontology, or list it in ignored with a reason` });
+    } else if (change.created && !test && !ignored.has(shown) && isSource(file) && !PAGE_PATH.test(file) && !movedFile(change, movedText)) {
+      const undeclared = sql ? undeclaredAddedColumns(code.read(file) ?? [], [...homes.sqlTables, ...inputs.storageTables]) : null;
+      if (undeclared === null) candidates.push({ rule: "candidate", at: shown, message: `new file ${shown} holds no declared home: add what it defines to the ontology, or list it in ignored with a reason` });
+      else if (undeclared.length > 0) candidates.push({ rule: "candidate", at: shown, message: `new file ${shown} adds the column ${undeclared.join(", ")} that no declared object type holds as a field: declare it, or list the file in ignored with a reason` });
     }
     if (sql) checkAlters(code, file, change, homes, touched, out);
+    if (test) continue;
     for (const { text: line } of change.addedLines) {
       const name = firstMatch(line, TYPE_DECLARATION);
-      if (name === undefined || homes.typeNames.has(name) || ignored.has(name) || ignored.has(`${shown}#${name}`) || change.removed.has(name)) continue;
+      if (name === undefined || homes.typeNames.has(name) || ignored.has(name) || ignored.has(`${shown}#${name}`) || movedNames.has(name)) continue;
       candidates.push({ rule: "candidate", at: shown, message: `new type ${name} in ${shown} is not in the ontology: add it as an object type, or list it in ignored with a reason` });
     }
   }
 }
 
 /**
- * A column an `alter table ... add column` statement in the diff adds to a table an object type is homed on, when the
- * type does not declare it.
  * @param {Code} code @param {string} file @param {FileChange} change @param {Homes} homes
- * @param {(kind: "object" | "action", owner: string) => boolean} touched @param {Finding[]} out
+ * @param {(kind: "object" | "action", holder: string) => boolean} touched @param {Finding[]} out
  */
 function checkAlters(code, file, change, homes, touched, out) {
   const shown = code.show(file);
   for (const op of alterOps(code.read(file) ?? [])) {
     if (!change.addedLines.some((a) => a.line >= op.line && a.line <= op.last)) continue;
-    const owned = homes.sqlTables.find((t) => sqlNames(op.table, t.symbol) || sqlNames(sqlNormal(t.symbol), op.table));
+    const owned = ownerOfTable(homes.sqlTables, op.table);
     if (owned === undefined || touched("object", owned.object) || [...owned.fields].some((f) => f.toLowerCase() === op.column) || change.removed.has(op.column)) continue;
     out.push({ rule: "drift", at: shown, message: `${shown} gains the field ${op.column} in ${owned.object}, which the ontology does not declare` });
   }

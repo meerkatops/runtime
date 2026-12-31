@@ -1,6 +1,6 @@
 # Sources
 
-Each page below was read on 2026-11-12, with curl, for this skill. Before relying on a fact, read its page again this session.
+Each page below was read with curl for this skill. Before relying on a fact, read its page again this session.
 
 ## Standards
 - https://www.w3.org/TR/WCAG22/ — WCAG 2.2, W3C Recommendation of 12 December 2024: every success criterion and the conformance section.
@@ -23,7 +23,6 @@ Each page below was read on 2026-11-12, with curl, for this skill. Before relyin
 - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion and https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-contrast (A11).
 
 ## Unverified: not read this session
-- FAA AC 25-11B, IHO S-52, FAA AIM 8-1-6 and NSMRL Report 1036. Field color research cites them (A10), and this skill has not read them.
 - Whether the Title II rule covers staff-only tools as well as services to the public. Neither ADA.gov page read says.
 - EN 301 549, the standard behind the VPAT EU edition.
 - OpenACR, the machine-readable ACR format section508.gov names.

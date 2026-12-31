@@ -1,12 +1,9 @@
 // @ts-check
-// Reading what a value can be, without running it: the string literals a JSX attribute, an object key or a call
-// argument is given, taken whole or from each branch of a conditional. Anything else (a name, a call, a sum) is no
-// literal and is never guessed at.
+// Never guess at a name, a call or a sum: only a literal is certain without running the code.
 
 /** The most lines one value is followed across, and the most characters read of any one line, so a minified file costs no more than a short one. */
 const MAX_VALUE_LINES = 8;
 const MAX_LINE_CHARS = 4000;
-/** What closes a value that has no brackets of its own. */
 const VALUE_END = new Set([",", ")", "}", "]", ";"]);
 
 /** @typedef {{ literals: string[], templates: string[] }} ValueText literals: plain string literals; templates: template literals holding `${...}` (patterns, never ids) */
@@ -45,8 +42,7 @@ export function afterBracket(text, start) {
 }
 
 /**
- * The characters of a text outside every string and bracket pair, with their indexes; a closer with no opener is
- * yielded too, as it ends the value.
+ * A closer with no opener is yielded too, as it ends the value.
  * @param {string} text @returns {Generator<{ ch: string, index: number }>}
  */
 function* topLevel(text) {
@@ -58,18 +54,12 @@ function* topLevel(text) {
   }
 }
 
-/**
- * Whether a text, so far, carries on onto its next line: it ends in an operator, or the next line starts with one.
- * @param {string} text @param {string} next @returns {boolean}
- */
+/** @param {string} text @param {string} next @returns {boolean} */
 function continues(text, next) {
   return /[?:&|(+=]$/.test(text.trimEnd()) || /^\s*(?:\?|:|&&|\|\||\?\?|\+)/.test(next);
 }
 
 /**
- * The text of the value that starts at a column of a line: a braced value to its closing brace, a quoted value to its
- * closing quote, else up to the first `,` `)` `}` `]` or `;`, following the next lines (to MAX_VALUE_LINES) while
- * the value is open.
  * @param {string[]} lines @param {number} index the 0-based line @param {number} column where the value starts
  * @param {string} operator the `=` or `:` that gave the value: after `=`, a quote is the whole value (a JSX attribute)
  * @returns {string} the value's text, a braced value without its braces
@@ -125,11 +115,7 @@ function conditional(text) {
   return null;
 }
 
-/**
- * The string literals a value can be: the value itself when it is one literal, and each branch of a conditional
- * likewise. A name, a call, a sum or a literal inside a longer expression is nothing: it is not guessed at.
- * @param {string} value @returns {ValueText}
- */
+/** @param {string} value @returns {ValueText} */
 export function valueLiterals(value) {
   /** @type {ValueText} */
   const found = { literals: [], templates: [] };
@@ -151,7 +137,6 @@ export function valueLiterals(value) {
 }
 
 /**
- * The arguments of a call, whole, as the text between the commas that sit outside brackets and strings.
  * @param {string[]} lines @param {number} index the 0-based line holding the opening parenthesis
  * @param {number} column the column just after it @returns {string[]}
  */

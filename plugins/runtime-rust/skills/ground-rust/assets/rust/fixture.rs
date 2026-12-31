@@ -5,10 +5,8 @@
     clippy::print_stderr,
     reason = "test fixtures: a fixture that cannot be built fails the test; a skipped test says why on stderr"
 )]
-//! Test fixtures: each test's repo and HOME inside its own temp folder, git run with an env built from nothing,
-//! and the one `find_on_path`. A fixture never reads or writes outside its folder or in a real checkout; a test
-//! hands the command under test `root()` as the folder to work in. A path a test writes is checked component by
-//! component, since `Path::starts_with` is lexical and lets `..` through.
+//! Test fixtures: each test's repo and HOME in its own temp folder, git run with an env built from nothing.
+//! A path a test writes is checked component by component: `Path::starts_with` is lexical and lets `..` through.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
@@ -24,12 +22,10 @@ pub struct Fixture {
 }
 
 impl Fixture {
-    /// A fresh folder named for the test, with an empty repository on `main` and an empty HOME. `test` is one
-    /// path component; the folder is new (`create_dir`, never a pre-deleted predictable path), so two fixtures with
-    /// one label in one process never share it.
+    /// A fresh folder named for the test, with an empty repository on `main` and an empty HOME; never shared.
     ///
     /// # Panics
-    /// When `test` is not a single plain component, when the folder cannot be made, or when git is not on PATH.
+    /// When `test` is not a single plain component, or the folder cannot be made.
     pub fn new(test: &str) -> Fixture {
         assert!(
             one_component(test),
@@ -60,9 +56,7 @@ impl Fixture {
         self.dir.join("home")
     }
 
-    /// Runs git in the repo and answers its stdout. The child's env is built from nothing (so no `GIT_DIR`,
-    /// `GIT_CONFIG_*`, `XDG_CONFIG_HOME` or other override from the outer run or a hook reaches it), with the
-    /// fixture's HOME, no system config and this run's PATH.
+    /// Runs git in the repo and answers its stdout, with an env built from nothing so no outer override reaches it.
     ///
     /// # Panics
     /// When git cannot be started, exits non-zero, or writes bytes that are not UTF-8.
@@ -93,14 +87,10 @@ impl Fixture {
         String::from_utf8(out.stdout).unwrap()
     }
 
-    /// Writes `content` at `path` inside the repo, making its folders. `path` is relative with plain components
-    /// only (no `..`, no root, no prefix), and the file is new: a second write to one path is a test bug, not an
-    /// overwrite.
+    /// Writes `content` at `path` inside the repo, making its folders. `path` takes plain components only, and the file must be new.
     ///
     /// # Panics
-    /// When `path` would leave the repo, when a folder on it is a symlink, or when the file exists. Each existing
-    /// ancestor is checked with `symlink_metadata` before any folder is made, so a symlink on the path creates
-    /// nothing outside the fixture.
+    /// When `path` would leave the repo, a folder on it is a symlink, or the file exists.
     pub fn write(&self, path: &str, content: &str) {
         let rel = Path::new(path);
         assert!(

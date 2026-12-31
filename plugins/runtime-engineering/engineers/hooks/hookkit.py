@@ -5,19 +5,22 @@ A hook passes its own NAME (the agent it serves): the state dir is ~/.cache/<NAM
 the deadline override is <NAME as UPPER_SNAKE>_DEADLINE_S.
 
 Trust, not deny-lists: a checker runs project code (the project's own compiler, its build scripts, its plugins), so no
-hook can make an untrusted repo safe. A hook
-runs only when CLAUDE_PROJECT_DIR's real path is under a trusted root: each absolute path in
-~/.config/engineer-agents/trusted-roots, one per line (read only when it is a regular file the user owns and no one
-else can write). Nothing is trusted by default.
+hook can make an untrusted repo safe. Project code runs only when the real path of the project root is under a
+trusted root: each absolute path in ~/.config/engineer-agents/trusted-roots, one per line (read only when it is a
+regular file the user owns and no one else can write). Nothing is trusted by default. The project root is
+project_root()'s: the git work tree holding the edited file, else the one holding the hook input's cwd, else
+CLAUDE_PROJECT_DIR. So trust follows the edited file's work tree, not CLAUDE_PROJECT_DIR, and listing a parent folder
+trusts every repo later cloned under it.
 """
 import hashlib
 import os
 import shutil
-import signal
 import stat
 import subprocess
 import time
 from pathlib import Path
+
+from process_tree import kill_tree
 
 ROOTS_FILE = "~/.config/engineer-agents/trusted-roots"
 UNTRUSTED = "not a trusted repo; type check skipped"
@@ -38,7 +41,7 @@ class Deadline(Exception):
 
 
 class Runner:
-    """Every child in its own process group, against one total deadline. On the deadline the group is killed."""
+    """Every child in its own process group, against one total deadline. On the deadline all it started is killed."""
 
     def __init__(self, limit_s):
         self.limit_s = limit_s
@@ -55,10 +58,7 @@ class Runner:
         try:
             out, err = p.communicate(stdin.encode() if stdin is not None else None, timeout=left)
         except subprocess.TimeoutExpired:
-            try:
-                os.killpg(p.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            kill_tree(p.pid)
             try:
                 p.wait(timeout=1)
             except subprocess.TimeoutExpired:
@@ -87,8 +87,8 @@ def deadline_s(name, default_s):
 def git_top(folder):
     """The git work tree's top folder holding `folder`, or None."""
     try:
-        r = subprocess.run(["git", "-C", folder, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                           timeout=10)
+        r = subprocess.run(["git", *GIT_SAFE, "-C", folder, "rev-parse", "--show-toplevel"], env=GIT_ENV,
+                           capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return None
     top = r.stdout.strip()

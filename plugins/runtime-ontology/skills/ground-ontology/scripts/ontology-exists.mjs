@@ -1,7 +1,8 @@
 // @ts-check
-// The exists check, item by item as the skill's SKILL.md lists it.
+// references/checks.md lists each item of the exists check: change both together.
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
+import { FORMATS_BUDGET_MS, FORMAT_TIMEOUT_MS, formatMatcher } from "./ontology-bounds.mjs";
 import { checkFamilies, checkRegistry, checkRoutes, checkScreens, hasPersonOnlyRule, ontologyView, readRegistry, sourceIds } from "./ontology-controls.mjs";
 import { checkFieldsInHome } from "./ontology-fields.mjs";
 import { homeSymbol } from "./ontology-code.mjs";
@@ -21,6 +22,7 @@ import { isSqlFile } from "./ontology-sql.mjs";
  * @property {Set<string>} actionNames every action's id and symbol
  * @property {Set<string>} typeNames every object type's id, symbol and alias, and every interface's id
  */
+/** @typedef {{ strict?: boolean, inside: (path: string, what: string) => string }} Options inside: bounds a path ontology.json names */
 /**
  * @typedef {object} Run one exists check's inputs and what its steps learn
  * @property {Json} onto @property {Set<string>} broken record paths whose shape failed, skipped here
@@ -29,7 +31,10 @@ import { isSqlFile } from "./ontology-sql.mjs";
  * @property {Map<string, string>} actionObject each action's object type
  * @property {Map<string, string>} systemOf each object type's system of record, when it names one
  * @property {Finding[]} unwatched what the drift check cannot watch, each listed and never counted as ok
- * @property {{ strict?: boolean }} options
+ * @property {Options} options
+ * @property {Finding[]} notes informational lines, never counted
+ * @property {ReturnType<typeof formatMatcher>} matches
+ * @property {boolean} [formatsSpent] the shared format time ran out and was reported
  */
 
 /** @param {Run} run @param {string} collection @returns {[Json, string][]} the records whose shape passed */
@@ -61,10 +66,7 @@ function isField(run, ref) {
   return run.fieldsOf.get(object)?.has(field) === true;
 }
 
-/**
- * Each name a person uses (an id, a symbol or an alias) names one object type, and within a type one field.
- * @param {Run} run @param {[Json, string][]} objects
- */
+/** @param {Run} run @param {[Json, string][]} objects */
 function checkAliases(run, objects) {
   /** @type {Map<string, string>} */
   const names = new Map();
@@ -106,10 +108,10 @@ function checkImplements(run, object, at, interfaces) {
   }
 }
 
-/** The values a Sourced record's origin holds (rule 17). */
+/** Rule 17. */
 const ORIGINS = ["real", "synthetic"];
 
-/** The interface Sourced, when declared, has the field origin, an enum of exactly real and synthetic. @param {Run} run @param {Json} face @param {string} at */
+/** @param {Run} run @param {Json} face @param {string} at */
 function checkSourced(run, face, at) {
   const origin = records(face.fields).find((f) => text(f, "name") === "origin");
   if (origin === undefined) {
@@ -123,19 +125,34 @@ function checkSourced(run, face, at) {
   }
 }
 
-/** Each field's pattern compiles, and its example, when both are given, matches it. @param {Run} run @param {string} owner @param {Json} record @param {string} at */
+/** Both texts come from ontology.json. */
+const MAX_FORMAT_CHARS = 1000;
+
+/** @param {Run} run @param {string} owner @param {Json} record @param {string} at */
 function checkFormats(run, owner, record, at) {
   for (const field of records(record.fields)) {
     const [label, source, example] = [`${owner}.${text(field, "name")}`, text(field, "pattern"), field.example];
     if (source === "") continue;
+    /** @param {string} message */
+    const found = (message) => run.out.push({ rule: "format", at: `${at}/fields`, message: `field ${label}'s ${message}` });
+    if (source.length > MAX_FORMAT_CHARS || (typeof example === "string" && example.length > MAX_FORMAT_CHARS)) {
+      found(`pattern or example is over the ${MAX_FORMAT_CHARS} character cap`);
+      continue;
+    }
     let pattern;
     try {
       pattern = new RegExp(source, "u");
     } catch (err) {
-      run.out.push({ rule: "format", at: `${at}/fields`, message: `field ${label}'s pattern ${source} does not compile: ${err instanceof Error ? err.message : String(err)}` });
+      found(`pattern ${source} does not compile: ${err instanceof Error ? err.message : String(err)}`);
       continue;
     }
-    if (typeof example === "string" && !pattern.test(example)) run.out.push({ rule: "format", at: `${at}/fields`, message: `field ${label}'s example "${example}" does not match its pattern ${source}` });
+    if (typeof example !== "string") continue;
+    const matched = run.matches(pattern, example);
+    if (matched === "spent") {
+      if (run.formatsSpent !== true) found(`pattern was not tried: the check ran out of the ${FORMATS_BUDGET_MS} ms all fields share, and no later example is checked`);
+      run.formatsSpent = true;
+    } else if (matched === "slow") found(`pattern ${source} did not finish on its example within ${FORMAT_TIMEOUT_MS} ms; write it without nested repeats`);
+    else if (!matched) found(`example "${example}" does not match its pattern ${source}`);
   }
 }
 
@@ -194,7 +211,7 @@ function checkObjects(run) {
   return { owners: owners.length, objects: objects.length, interfaces: interfaceRecords.length };
 }
 
-/** Every derivedFrom names declared fields other than the field itself. @param {Run} run */
+/** @param {Run} run */
 function checkDerived(run) {
   for (const [object, at] of sound(run, "objects")) {
     for (const field of records(object.fields)) {
@@ -232,11 +249,7 @@ function checkLinks(run) {
   return links.length;
 }
 
-/**
- * Each storage entry names fields of its own type for its key and scope, a declared link touching the type as its
- * parent, and a location no other entry holds.
- * @param {Run} run @returns {number} the storage entries checked
- */
+/** @param {Run} run @returns {number} the storage entries checked */
 function checkStorage(run) {
   /** @type {Map<string, string>} each location, to the object type that stores records there */
   const holder = new Map();
@@ -267,14 +280,10 @@ function checkStorage(run) {
   return count;
 }
 
-/** A view that reads no field says what it shows: "shows ...", "displays ..." or "placeholder". */
+/** A placeholder screen reads no field, so its description has to say what it shows. */
 const SAYS_WHAT_IT_SHOWS = /\b(?:shows?|displays?|placeholder)\b/i;
 
-/**
- * A view action writes none and reads at least one field, unless its description says what it shows (a placeholder
- * screen with no stored field yet); a change action, the default, writes at least one.
- * @param {Run} run @param {Json} action @param {string} at
- */
+/** @param {Run} run @param {Json} action @param {string} at */
 function checkActionKind(run, action, at) {
   const id = text(action, "id");
   const [reads, writes] = [strings(action.reads), strings(action.writes)];
@@ -307,14 +316,9 @@ function checkActionWrites(run, action, at) {
   }
 }
 
-/** A property of an action's inputs is typed when it names a type, an enum, a const or a $ref. */
 const TYPED = ["type", "enum", "const", "$ref"];
 
-/**
- * An action's inputs are a closed object schema: type object, additionalProperties false, every property typed, and
- * required naming its properties.
- * @param {Run} run @param {Json} action @param {string} at
- */
+/** @param {Run} run @param {Json} action @param {string} at */
 function checkInputs(run, action, at) {
   const inputs = action.inputs;
   if (!isRecord(inputs)) return;
@@ -330,10 +334,7 @@ function checkInputs(run, action, at) {
   for (const name of strings(inputs.required)) if (!Object.hasOwn(properties, name)) loose(`require ${name}, which is not one of their properties`);
 }
 
-/**
- * When the ontology declares modules (a list of at least one), every action names one of them; an action never names a module that is not declared.
- * @param {Run} run @param {Json} action @param {string} at @param {Set<string> | null} modules null when the ontology declares none
- */
+/** @param {Run} run @param {Json} action @param {string} at @param {Set<string> | null} modules null when the ontology declares none */
 function checkModule(run, action, at, modules) {
   const [id, module] = [text(action, "id"), text(action, "module")];
   if (module === "" && modules !== null) run.out.push({ rule: "module", at, message: `action ${id} names no module; the ontology declares modules, so every action names one (rule 3)` });
@@ -397,16 +398,12 @@ function real(path) {
   }
 }
 
-/**
- * Every registered control names a declared object type and an action on it, and every api control's route is in
- * the code; with an attribute set, the screens and the registry agree.
- * @param {Run} run @param {Json} defs @param {string} folder @returns {{ controls: number, credit: Record<string, number> | null }} credit is null when no attribute is set
- */
+/** @param {Run} run @param {Json} defs @param {string} folder @returns {{ controls: number, credit: Record<string, number> | null }} credit is null when no attribute is set */
 function checkControls(run, defs, folder) {
   const none = { controls: 0, credit: { literal: 0, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 } };
   const settings = run.onto.controls;
   if (!isRecord(settings)) return none;
-  const registryFile = resolve(folder, text(settings, "registry"));
+  const registryFile = run.options.inside(resolve(folder, text(settings, "registry")), "registry");
   const registry = readRegistry(registryFile, defs, run.out);
   if (registry === null) return none;
   const { controls, carriers, families } = registry;
@@ -421,15 +418,15 @@ function checkControls(run, defs, folder) {
 }
 
 /**
- * Runs the exists check on an ontology whose shape was validated.
+ * The ontology's shape is validated before this runs.
  * @param {Json} onto @param {Set<string>} broken @param {Code} code @param {Json} defs @param {string} folder
- * @param {Finding[]} out @param {{ strict?: boolean }} [options] strict: a control credited only by a pattern is a finding
- * @returns {{ checked: Record<string, number | string>, named: Named[], homes: Homes, unwatched: Finding[] }}
+ * @param {Finding[]} out @param {Options} options strict: a control credited only by a pattern is a finding
+ * @returns {{ checked: Record<string, number | string>, named: Named[], homes: Homes, unwatched: Finding[], notes: Finding[] }}
  */
-export function existsTest(onto, broken, code, defs, folder, out, options = {}) {
+export function existsTest(onto, broken, code, defs, folder, out, options) {
   /** @type {Run} */
   const run = {
-    onto, broken, code, out, named: [], fieldsOf: new Map(), actionObject: new Map(), systemOf: new Map(), unwatched: [], options,
+    onto, broken, code, out, named: [], fieldsOf: new Map(), actionObject: new Map(), systemOf: new Map(), unwatched: [], notes: [], options, matches: formatMatcher(),
     homes: { objectFiles: new Map(), sqlTables: [], actionFiles: new Set(), actionNames: new Set(), typeNames: new Set() },
   };
   const objects = checkObjects(run);
@@ -441,5 +438,5 @@ export function existsTest(onto, broken, code, defs, folder, out, options = {}) 
   const { controls, credit } = checkControls(run, defs, folder);
   // With no controls.attribute this check never reads the screens; check-controls does, so say so rather than print zeros.
   const credits = credit === null ? { controlsOnScreens: "not checked here (no controls.attribute): run check-controls" } : { controlsLiteral: credit.literal, controlsByFamily: credit.byFamily, controlsByPattern: credit.byPattern, controlsByPassedProp: credit.byPassedProp, controlsNone: credit.none };
-  return { checked: { ...objects, links, storage, actions, ...patterns, controls, ...credits }, named: run.named, homes: run.homes, unwatched: run.unwatched };
+  return { checked: { ...objects, links, storage, actions, ...patterns, controls, ...credits }, named: run.named, homes: run.homes, unwatched: run.unwatched, notes: run.notes };
 }

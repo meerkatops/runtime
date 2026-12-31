@@ -3,8 +3,8 @@ import { toCrashReport } from "./crash-record";
 const CRASH_ENDPOINT = "/api/crash";
 
 /**
- * Sends a crash seen in the browser to the server, which writes the record. `sendBeacon` survives the
- * page closing; when the browser refuses to queue it (it returns false), a keepalive `fetch` is tried.
+ * `sendBeacon` survives the page closing; when the browser refuses to queue it (it returns false), a
+ * keepalive `fetch` is tried.
  */
 export function reportCrash(error: unknown): void {
   const body = JSON.stringify(toCrashReport(error, window.location.pathname));

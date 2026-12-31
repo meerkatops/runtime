@@ -1,4 +1,4 @@
-// The crash record: one JSON line per crash, with no secret in it. Shared by the server and the browser.
+// Shared by the server and the browser. No secret goes in a record.
 
 export interface CrashReport {
   readonly name: string;
@@ -44,7 +44,7 @@ const SECRET_PATTERNS: readonly (readonly [RegExp, string])[] = [
   [/\b[A-Za-z0-9]{32,}\b/g, REDACTED],
 ];
 
-/** The text with every value that looks like a secret replaced; redacting twice changes nothing more. */
+/** Redacting twice changes nothing more. */
 export function redact(text: string): string {
   return SECRET_PATTERNS.reduce((redacted, [pattern, replacement]) => redacted.replace(pattern, replacement), text);
 }
@@ -78,7 +78,6 @@ function clampChars(text: string | null): string | null {
   return text === null ? null : text.slice(0, MAX_REPORT_BYTES);
 }
 
-/** The report with one field cut, from its end, to the longest start that fits the budget. */
 function cutField(report: CrashReport, field: (typeof CUT_ORDER)[number]): CrashReport {
   const text = report[field];
   if (text === null || jsonSizeBytes(report) <= MAX_REPORT_BYTES) return report;
@@ -95,7 +94,6 @@ function cutField(report: CrashReport, field: (typeof CUT_ORDER)[number]): Crash
   return { ...report, [field]: text.slice(0, fitsChars) };
 }
 
-/** The report cut down until its JSON is within the budget, however many bytes its characters cost. */
 function fitToBudget(report: CrashReport): CrashReport {
   const clamped: CrashReport = {
     name: report.name.slice(0, MAX_REPORT_BYTES),
@@ -108,7 +106,7 @@ function fitToBudget(report: CrashReport): CrashReport {
   return CUT_ORDER.reduce(cutField, clamped);
 }
 
-/** The path without its query string, which can carry a token or a search a person typed. */
+/** A query string can carry a token or a search a person typed. */
 function pathOnly(path: string): string {
   const queryStart = path.indexOf("?");
   return queryStart === -1 ? path : path.slice(0, queryStart);
@@ -125,10 +123,7 @@ function describe(thrown: unknown): string {
   return `a value of type ${typeof thrown} was thrown, not an Error`;
 }
 
-/**
- * Turns any thrown value into a report that is redacted and within the size budget. A value that is
- * not an `Error` is recorded as what it was, never dropped.
- */
+/** A thrown value that is not an `Error` is recorded as what it was, never dropped. */
 export function toCrashReport(error: unknown, requestPath: string | null): CrashReport {
   const path = requestPath === null ? null : pathOnly(requestPath);
   const report: CrashReport =
@@ -149,7 +144,7 @@ function isStringOrNull(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
 
-/** The run-time check for a report that arrived from a browser. Its size was capped when its body was read. */
+/** Size is not checked here: a browser's report was capped when its body was read. */
 export function isCrashReport(value: unknown): value is CrashReport {
   if (typeof value !== "object" || value === null) return false;
   return (
@@ -169,8 +164,8 @@ export function isCrashReport(value: unknown): value is CrashReport {
 }
 
 /**
- * The line to write. The report is redacted and fitted again here, so a report a browser sent, which
- * anyone can forge, is held to the same rules as one made on the server.
+ * The report is redacted and fitted again here, so a report a browser sent, which anyone can forge, is
+ * held to the same rules as one made on the server.
  */
 export function toCrashRecord(
   report: CrashReport,

@@ -7,21 +7,17 @@
 // asset. Prints each difference on one line, marked when the repo's MAP.md names the file under its
 // "## Differences from the standard" heading.
 //
-// Lints are held harder. The workspace sets `unsafe_code = "deny"`; a crate root
-// (`crates/<crate>/src/lib.rs` or `main.rs`) may carry `#![allow(unsafe_code)]` only when MAP.md's "## Unsafe crates"
-// table names the crate and the root also carries `#![deny(unsafe_op_in_unsafe_fn)]`. Any other crate-level allow or
-// expect of a lint the workspace sets (or of a clippy group such as `pedantic`), a `[workspace.lints]` level below the
-// standard's, a member manifest whose `[lints]` is not `workspace = true`, or an allow of `unsafe_code` under a
-// workspace `forbid` (E0453: it cannot compile) is refused: it is printed "(refused)" and MAP.md cannot list it away.
+// A lint relaxation is refused and MAP.md cannot list it away.
 //
 // Exit:
 //     0  no difference, or every difference's file is named under that heading
 //     1  a difference whose file is not named there, or a refused lint relaxation
 //     2  usage error, or the repo cannot be read
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { headingSections } from "./map-sections.mjs";
 
 const ASSETS = fileURLToPath(new URL("../assets/", import.meta.url));
 
@@ -71,13 +67,33 @@ export function differences(repo) {
     for (const text of texts) found.push({ path: file.path, text });
   }
   found.push(...lintRelaxations(repo));
+  found.push(...buildSizeRelaxations(repo));
   return found;
+}
+
+// Dev and test builds keep line tables for the repo's own crates and no debug info for dependencies
+// (references/builds.md).
+const BUILD_SIZE = [
+  ["profile.dev", "debug", ['"line-tables-only"', "1", '"limited"', "0", "false", '"none"']],
+  ['profile.dev.package."*"', "debug", ["0", "false", '"none"']],
+];
+
+function buildSizeRelaxations(repo) {
+  const manifest = join(repo, "Cargo.toml");
+  if (!existsSync(manifest)) return [];
+  const keys = tomlKeys(readFileSync(manifest, "utf8"));
+  const out = [];
+  for (const [section, key, allowed] of BUILD_SIZE) {
+    const value = keys.get(`${section}\u0000${key}`);
+    if (value === undefined) out.push({ path: "Cargo.toml", text: `[${section}] ${key} is missing; builds.md sets ${allowed[0]}`, refused: true });
+    else if (!allowed.includes(value)) out.push({ path: "Cargo.toml", text: `[${section}] ${key} = ${value} keeps more debug info than builds.md allows`, refused: true });
+  }
+  return out;
 }
 
 // Lint levels in order; a repo may go up this list, never down.
 const LEVEL = { allow: 0, warn: 1, deny: 2, forbid: 3 };
 
-/** The workspace's `[workspace.lints.<tool>]` levels, `tool::name` to level, from the repo or the standard. */
 function workspaceLints(text) {
   const out = new Map();
   for (const [key, value] of tomlKeys(text)) {
@@ -93,17 +109,16 @@ function workspaceLints(text) {
 
 /** The crate names MAP.md's "## Unsafe crates" table lists in its first column. */
 export function unsafeCrates(repo) {
-  const section = headingSection(repo, "Unsafe crates");
   const names = new Set();
-  for (const line of section.split("\n")) {
-    const cell = line.match(/^\|\s*`?([A-Za-z0-9_-]+)`?\s*\|/)?.[1];
-    if (cell && cell !== "Crate" && cell !== "None" && !/^-+$/.test(cell)) names.add(cell);
+  for (const { crate, text } of headingSections(repo, "Unsafe crates")) {
+    for (const line of text.split("\n")) {
+      const cell = line.match(/^\|\s*`?([A-Za-z0-9_-]+)`?\s*\|/)?.[1];
+      if (cell && cell !== "Crate" && cell !== "None" && !/^-+$/.test(cell) && (crate === null || crate === cell)) names.add(cell);
+    }
   }
   return names;
 }
 
-/** Each lint relaxation in the repo: the workspace below the standard, a member not inheriting, a crate root allowing
- * what the workspace sets, or an unsafe allow the list does not cover. All refused. */
 function lintRelaxations(repo) {
   const out = [];
   const manifest = join(repo, "Cargo.toml");
@@ -139,7 +154,7 @@ function lintRelaxations(repo) {
         if (lint === "unsafe_code") {
           if (unsafeLevel === "forbid") out.push({ path: `crates/${crate}/${root}`, text: "#![allow(unsafe_code)] under a workspace forbid cannot compile (E0453); the workspace sets deny", refused: true });
           else if (!listed.has(crate)) out.push({ path: `crates/${crate}/${root}`, text: "#![allow(unsafe_code)] in a crate MAP.md does not list under ## Unsafe crates", refused: true });
-          else if (!/#!\[deny\(([^)]*,\s*)?unsafe_op_in_unsafe_fn/.test(text)) out.push({ path: `crates/${crate}/${root}`, text: "#![allow(unsafe_code)] without #![deny(unsafe_op_in_unsafe_fn)]", refused: true });
+          else if (!/#\s*!\s*\[\s*deny\s*\(([^)]*,\s*)?unsafe_op_in_unsafe_fn/.test(text)) out.push({ path: `crates/${crate}/${root}`, text: "#![allow(unsafe_code)] without #![deny(unsafe_op_in_unsafe_fn)]", refused: true });
           continue;
         }
         const group = lint.startsWith("clippy::") && !want.has(lint) && !have.has(lint);
@@ -150,13 +165,11 @@ function lintRelaxations(repo) {
   return out;
 }
 
-/** Each lint a crate root allows or expects with an inner attribute: `#![allow(a, b)]`, `#![expect(c, reason = "…")]`
- * and `#![cfg_attr(<cond>, allow(…))]`. A small scanner, not a regex: a `reason` string may hold parentheses, so the
- * attribute's parentheses are balanced with string literals skipped. */
+/** A small scanner, not a regex: a `reason` string may hold parentheses. */
 export function crateAllows(source) {
   const text = withoutComments(source);
   const out = [];
-  for (const m of text.matchAll(/#!\[\s*(allow|expect|cfg_attr)\s*\(/g)) {
+  for (const m of text.matchAll(/#\s*!\s*\[\s*(allow|expect|cfg_attr)\s*\(/g)) {
     const open = m.index + m[0].length - 1;
     const close = closingParen(text, open);
     if (close < 0) continue;
@@ -174,6 +187,9 @@ export function crateAllows(source) {
   }
   return out;
 }
+
+// rustc reads these as whitespace between tokens, and JavaScript's \s does not.
+const RUSTC_ONLY_SPACE = /[\u0085\u200E\u200F]/;
 
 /** Rust source with every comment blanked to spaces (block comments nest, newlines kept), and every string literal's
  *  content blanked inside its quotes, so `// #![allow(x)]` is not an attribute and `allow(<block comment> x)` still names x. */
@@ -223,13 +239,12 @@ export function withoutComments(text) {
       i += ch[0].length;
       continue;
     }
-    out += text[i];
+    out += RUSTC_ONLY_SPACE.test(text[i]) ? " " : text[i];
     i++;
   }
   return out;
 }
 
-/** The index of the `)` that closes the `(` at `open`, skipping string literals; -1 when unbalanced. */
 function closingParen(text, open) {
   let depth = 0, quote = null;
   for (let i = open; i < text.length; i++) {
@@ -244,12 +259,12 @@ function closingParen(text, open) {
   return -1;
 }
 
-/** The lint names in an allow list, top-level commas only, `reason = …` and other `key = value` parts dropped. */
 function lintNames(list) {
   const out = [];
   let depth = 0, quote = null, part = "";
   const take = () => {
-    const lint = part.trim();
+    // Rust allows space, and so a comment, inside a path: "clippy :: unwrap_used" is the same lint.
+    const lint = part.replace(/\s+/g, "");
     if (lint && !lint.includes("=")) out.push(lint);
     part = "";
   };
@@ -270,7 +285,6 @@ function lintNames(list) {
   return out;
 }
 
-/** Each key the standard sets that the repo lacks or sets otherwise, and each key the repo adds. */
 function tomlDifferences(ours, theirs) {
   const want = tomlKeys(ours), have = tomlKeys(theirs), out = [];
   for (const [key, value] of want) {
@@ -295,7 +309,6 @@ const shown = (key) => {
   return cut < 0 ? key : `[${key.slice(0, cut)}] ${key.slice(cut + 1)}`;
 };
 
-/** `section\0key` to its value with the spaces and trailing commas outside strings removed. */
 function tomlKeys(text) {
   const keys = new Map();
   let section = "", pending = null;
@@ -396,29 +409,16 @@ const codeLines = (text) =>
     .map((line, n) => ({ n: n + 1, text: line.trim() }))
     .filter(({ n, text }) => text !== "" && (n === 1 || !text.startsWith("#")));
 
-/** The text under MAP.md's "Differences from the standard" heading, up to the next heading as high or higher. */
-export function listedSection(repo) {
-  return headingSection(repo, "Differences from the standard");
-}
-
-/** The text under MAP.md's `## <title>` heading, up to the next heading as high or higher. */
-function headingSection(repo, title) {
-  const map = join(repo, "MAP.md");
-  if (!existsSync(map)) return "";
-  const lines = readFileSync(map, "utf8").split("\n");
-  const start = lines.findIndex((l) => new RegExp(`^##+\\s+${title}\\s*$`, "i").test(l.trim()));
-  if (start < 0) return "";
-  const level = lines[start].trim().match(/^#+/)[0].length;
-  const end = lines.findIndex((l, n) => n > start && /^#+\s/.test(l) && l.match(/^#+/)[0].length <= level);
-  return lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
+/** A crate's MAP.md speaks only for its own crate. */
+export function listedSection(repo, path) {
+  const may = headingSections(repo, "Differences from the standard").filter(({ crate }) => crate === null || path.startsWith(`crates/${crate}/`));
+  return may.map(({ text }) => text).join("\n");
 }
 
 const named = (section, path) =>
   new RegExp(`(^|[\\s\`'"(\\[])${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[\\s\`'"),.:;\\]])`, "m").test(section);
 
-/** The report: one line per difference, and the exit code. */
 export function check(repo) {
-  const section = listedSection(repo);
   let unlisted = 0;
   let refusedCount = 0;
   const lines = differences(repo).map(({ path, text, refused }) => {
@@ -426,14 +426,14 @@ export function check(repo) {
       refusedCount++;
       return `${path}: ${text} (refused)`;
     }
-    const listed = named(section, path);
+    const listed = named(listedSection(repo, path), path);
     if (!listed) unlisted++;
     return `${path}: ${text}${listed ? " (listed in MAP.md)" : ""}`;
   });
   return { lines, code: unlisted || refusedCount ? 1 : 0, unlisted, refused: refusedCount };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if ((() => { try { return realpathSync(process.argv[1] ?? "") === fileURLToPath(import.meta.url); } catch { return false; } })()) {
   const repo = process.argv[2];
   if (!repo || process.argv.length > 3) {
     console.error("usage: node standard-check.mjs <repo>");

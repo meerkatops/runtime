@@ -76,6 +76,7 @@
       "description": "Create a customer from the sign-up form.",
       "home": "app:customer.ts#registerCustomer",
       "requires": ["anyone signing up"],
+      "agent": "allowed",
       "rules": [{ "id": "oneAccountPerEmail", "says": "No two customers share an email.", "kind": "invariant" }],
       "inputs": {
         "type": "object",

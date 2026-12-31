@@ -4,9 +4,7 @@
     reason = "tests fail on the first unexpected value"
 )]
 //! Optional: only for a binary shipped as a Claude Code plugin; any other repo leaves this file out.
-//! The answer contract, on the built binary run from a plugin cache with a newer version beside it: with
-//! `--json` stdout holds exactly one JSON value, an object answer and a failure carry `version` and `newer`, a bare
-//! array keeps its shape, and a person's footer goes to stderr.
+//! With `--json`, stdout holds one JSON value and a failure carries `version` and `newer`; a footer goes to stderr.
 
 use std::fs;
 use std::path::{Path, PathBuf};

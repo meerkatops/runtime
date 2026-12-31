@@ -9,7 +9,6 @@ import tseslint from "typescript-eslint";
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
 
 export default defineConfig([
-  // Next's rules, React's, the React Hooks rules (the React Compiler's diagnostics among them) and import's.
   ...nextVitals,
   globalIgnores([".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
   {

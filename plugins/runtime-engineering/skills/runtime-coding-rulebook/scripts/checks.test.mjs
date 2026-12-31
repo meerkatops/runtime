@@ -13,14 +13,13 @@ let repoDir = "";
 let worktreeDir = "";
 let headSha = "";
 
-/** Runs git with an argument array; a failure fails the test with git's own words. */
 function git(cwd, ...args) {
   const run = spawnSync("git", ["-c", "user.name=checks-test", "-c", "user.email=checks-test@example.invalid", ...args], { cwd, encoding: "utf8" });
   assert.equal(run.status, 0, `git ${args.join(" ")}: ${run.stderr}`);
   return run.stdout.trim();
 }
 
-/** Runs checks.mjs from cwd with HOME in the temp folder and /bin/sh as the user's shell. */
+/** A temp HOME keeps the test out of the user's own checks folder. */
 function checks(cwd, ...args) {
   const env = { ...process.env, HOME: homeDir, SHELL: "/bin/sh" };
   const run = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, env, encoding: "utf8" });

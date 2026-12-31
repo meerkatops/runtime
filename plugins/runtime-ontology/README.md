@@ -9,10 +9,10 @@ A repository that copied it as `tools/ontology/agentic-controls` keeps working o
 
 - **`ground-ontology`** (skill): what an ontology is, in a page of about 200 words, with every rule, shape and check in its references. It carries a JSON Schema, a starter file, a small worked example (a booking app, with its code and control registry) and the same example with one defect per rule.
 - **`runtime-agentic-controls`** (skill): the rules for a control registry, the list of every screen control and which action each one runs, and the check that finds a control the registry does not hold, or an API or agent-tool control for an action marked person-only.
-- **`ontology-engineer`** (agent): writes and changes an ontology and its control registry by those two skills, installs the checks in the repository's CI, runs them in the same change as the code, never commits, and returns its work for review; the caller commits after the review passes.
+- **`ontology-engineer`** (agent): writes and changes an ontology and its control registry by those two skills, installs the checks in the repository's CI, runs them in the same change as the code, commits its work and returns the commit for review.
 - **`ontology-review`** (agent): judges one change, or a whole product, against the same rules. It has no write tool.
 
-The checks are plain Node scripts with no packages. They run the same on a laptop, in a pre-commit hook and in CI.
+The checks are plain Node scripts with no packages. They run the same by hand, in a pre-commit hook and in CI.
 
 ## Install
 
@@ -34,7 +34,7 @@ Or run the checks yourself. From your repository root, with Node 22 or later, wh
 
 ```
 node <plugin>/skills/ground-ontology/scripts/check.mjs <folder holding ontology.json>
-git diff $(git merge-base <landing branch> HEAD) | node <plugin>/skills/ground-ontology/scripts/check.mjs <folder holding ontology.json> --diff -
+git diff --text --no-ext-diff --no-textconv $(git merge-base <landing branch> HEAD) | node <plugin>/skills/ground-ontology/scripts/check.mjs <folder holding ontology.json> --diff -
 node <plugin>/skills/runtime-agentic-controls/scripts/check-controls.mjs <repository folder>
 ```
 

@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-// Runs a builder's gate steps and writes the checks file (coding rulebook B3), so no agent improvises a shell script for it.
-//   node checks.mjs --card <card-or-sha> --agent <agent> [--checks FILE] [--repo DIR] [--skip "<cmd>=<reason>"]... -- "<step>"...
-// Each step runs in order, from the repo folder, through the user's shell; its output stays in memory, so no temp file is
-// written and nothing is removed. Exit 0 when every step passed or was skipped, 1 when any failed, 2 when it could not run.
+// Runs a builder's gate steps and writes the checks file (rule B3); usage and exit codes are in checks.md.
 import { spawnSync } from "node:child_process";
-import { chmodSync, closeSync, constants, fchmodSync, mkdirSync, openSync, writeSync } from "node:fs";
+import { closeSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { openPrivate } from "./checks-file.mjs";
 
 const USAGE = 'usage: node checks.mjs --card <card-or-sha> --agent <agent> [--checks FILE] [--repo DIR] [--skip "<cmd>=<reason>"]... -- "<step>"...';
 const OUTPUT_CHARS = 600;
@@ -61,7 +59,7 @@ function parseSkip(arg) {
 }
 
 /**
- * Runs one step through the shell with stderr joined to stdout in order, stdin closed, a deadline and a size cap.
+ * stderr is joined in the shell, since two pipes would lose the order of the lines.
  * @param {string} step @param {string} repo @param {string} shell @param {string} sha
  * @returns {{ step: string, exit_code: number | null, sha: string, output: string }}
  */
@@ -103,16 +101,12 @@ function main(argv) {
   const checksPath = values.checks === undefined
     ? join(homedir(), ".runtime", "checks", basename(dirname(readGit(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]))), `${values.card}-${values.agent}.jsonl`)
     : resolve(values.checks);
-  mkdirSync(dirname(checksPath), { recursive: true, mode: 0o700 });
-  // The default folder is ours alone, so an older, looser one is tightened; a folder the caller named is left as it is.
-  if (values.checks === undefined) chmodSync(dirname(checksPath), 0o700);
   // The user's login shell runs the steps as their Bash tool would; with none set, /bin/sh, Node's own default shell.
   const shell = process.env.SHELL || "/bin/sh";
 
-  const fd = openSync(checksPath, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600);
+  const fd = openPrivate(checksPath, values.checks === undefined);
   let failed = false;
   try {
-    fchmodSync(fd, 0o600);
     /** @param {object} line @param {string} label @param {string} step */
     const record = (line, label, step) => {
       writeSync(fd, `${JSON.stringify(line)}\n`);
@@ -144,7 +138,7 @@ try {
   if (err instanceof UsageError) {
     console.error(`checks.mjs: ${err.message}\n${USAGE}`);
   } else {
-    // A crash record (A6): one JSON line on stderr, with the error, its cause and its stack.
+    // Not a usage error, so leave a crash record (A6).
     const error = err instanceof Error ? err : new Error(String(err));
     console.error(`checks.mjs: ${JSON.stringify({ time: new Date().toISOString(), node: process.version, error: error.message, cause: String(error.cause ?? ""), stack: error.stack ?? "" })}`);
   }

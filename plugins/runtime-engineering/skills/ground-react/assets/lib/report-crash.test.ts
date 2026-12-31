@@ -9,7 +9,6 @@ afterEach(() => {
 type SendBeacon = (url: string, data: Blob) => boolean;
 type Fetch = (url: string, init: { readonly method: string; readonly keepalive: boolean; readonly body: string }) => Promise<Response>;
 
-/** Replaces the browser's two ways to send, and returns the spies. */
 function stubSending(beaconQueued: boolean, fetchResult: Promise<Response>) {
   const sendBeacon = vi.fn<SendBeacon>(() => beaconQueued);
   const fetch = vi.fn<Fetch>(() => fetchResult);

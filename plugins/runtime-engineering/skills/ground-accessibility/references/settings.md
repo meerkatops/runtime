@@ -1,6 +1,6 @@
 # Display settings: A11 to A14
 
-The settings are there for anyone who wants them and announce nothing to anyone, and someone who never opens them gets a product that is in no way degraded. How to build them is the [Make it yours pattern](https://github.com/meerkatops/runtime/blob/main/patterns/accessibility-make-it-yours/PATTERN.md); these are the rules a reviewer holds them to.
+The settings are there for anyone who wants them and announce nothing to anyone, and someone who never opens them gets a product that is in no way degraded. These are the rules a reviewer holds them to.
 
 **A11. One accessibility figure, one private panel.**
 - Every top bar, guest screens included, carries the accessibility figure (the standard person icon), named "Accessibility". It opens one panel, Make it yours, as a flyout beside it, never a modal and never a profile page, so the page stays in view.

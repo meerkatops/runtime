@@ -1,6 +1,6 @@
 # The coding rulebook: TypeScript
 
-Read `shared.md` first: it holds the Concepts (C), the rules for all languages (A) and for agents (G), the review bar (B) and the talks cited here by short name. An id starting R is in /ground-rust's `references/rulebook.md`, one starting P in `python.md`, one starting X in `react.md`, which holds what a React front end adds to these rules.
+Read `shared.md` first: it holds the Concepts (C), the rules for all languages (A) and for agents (G), the review bar (B) and the talks cited here by short name. An id starting R is a Rust rule, in /ground-rust, one starting P in `python.md`, one starting X in `react.md`, which holds what a React front end adds to these rules.
 
 TypeScript's own facts, page by page, are /ground-typescript's; these are the choices we make with them. Types are erased before the code runs, so every rule here is about what the checker can still see.
 
@@ -26,11 +26,11 @@ TypeScript's own facts, page by page, are /ground-typescript's; these are the ch
 
 **T11. An expected failure is a value.** A failure the caller must handle (not found, invalid input, a refused request) is returned as `{ ok: true; value } | { ok: false; error }`, the repo's one `Result` type (G2). `throw` is for a broken invariant, and is turned into a value or an exit at the process edge. Source: our choice, from A4; https://www.typescriptlang.org/docs/handbook/2/narrowing.html (discriminated unions).
 
-**T12. Nothing blocks the event loop on a serving path.** No synchronous `fs` or `child_process` call, no `JSON.parse` of unbounded input (A8) and no regex built from input on a path that serves requests; CPU work over a few milliseconds goes to a worker thread or a native binary (R15). A CLI and start-up code may be synchronous. Source: https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop, https://nodejs.org/docs/latest-v24.x/api/worker_threads.md.
+**T12. Nothing blocks the event loop on a serving path.** No synchronous `fs` or `child_process` call, no `JSON.parse` of unbounded input (A8) and no regex built from input on a path that serves requests; CPU work over a few milliseconds goes to a worker thread or a native binary. A CLI and start-up code may be synchronous. Source: https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop, https://nodejs.org/docs/latest-v24.x/api/worker_threads.md.
 
 **T13. A long-lived process is bounded.** It sets a heap bound (`--max-old-space-size`), and every cache and queue has a size cap. Source: https://nodejs.org/docs/latest-v24.x/api/cli.md (`--max-old-space-size`).
 
-**T14. No `node` process per action.** Work done many times runs inside one long-lived process or a batch, not a fresh `node` each time (R15). A CLI imports heavy modules lazily, in the branch that needs them, and turns the module compile cache on. Source: https://nodejs.org/docs/latest-v24.x/api/module.md (`module.enableCompileCache()`).
+**T14. No `node` process per action.** Work done many times runs inside one long-lived process or a batch, not a fresh `node` each time. A CLI imports heavy modules lazily, in the branch that needs them, and turns the module compile cache on. Source: https://nodejs.org/docs/latest-v24.x/api/module.md (`module.enableCompileCache()`).
 
 **T15. A child process takes an argument array, a deadline and a size cap.** `execFile` or `spawn` with an args array, never `exec` or `shell: true` with interpolated input; a `timeout` or an `AbortSignal`; a `maxBuffer` or streamed stdout; `error` and `close` both handled. A non-zero exit is an error value (T11), never ignored. Source: https://nodejs.org/docs/latest-v24.x/api/child_process.md ("Never pass unsanitized user input to this function").
 

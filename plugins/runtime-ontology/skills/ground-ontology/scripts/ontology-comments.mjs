@@ -1,10 +1,6 @@
 // @ts-check
-// Comments are not screens: a control id, a controlId prop or a family template that stands only in a comment must not
-// credit anything. One pass over a file's text blanks its comments to spaces, keeping every newline, so each line number
-// stays what it was and a finding still points at the right line. Strings and template literals are walked, so `//` in
-// a URL or a string is text, never a comment. A pass is linear in the file; nesting of `${}` in templates is bounded.
-// Known limit: a quote that is not a string (an apostrophe in JSX text, a regex literal) hides a comment later on the
-// same line, so that comment is read as code; it never hides code.
+// A control id that stands only in a comment must credit nothing; line numbers are kept for findings.
+// Known limit: an apostrophe in JSX text or a regex literal can hide a later comment, never code.
 
 const MAX_TEMPLATE_NESTING = 64;
 
@@ -19,6 +15,12 @@ export function commentKind(path) {
   if (ext === "vue" || ext === "svelte") return "web";
   return null;
 }
+
+// Languages the drift check reads as source though their comments are not blanked for the screen readers.
+const OTHER_SOURCE = /\.(?:go|rb|cs|sql|kts)$/i;
+
+/** @param {string} path @returns {boolean} whether the path names source code, by its extension */
+export const isSource = (path) => commentKind(path) !== null || OTHER_SOURCE.test(path);
 
 /**
  * @param {string} source @param {CommentKind | null} kind

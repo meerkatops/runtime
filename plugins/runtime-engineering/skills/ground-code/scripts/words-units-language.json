@@ -1,0 +1,42 @@
+{
+  "spellings": {
+    "aeroplane": "airplane", "aluminium": "aluminum", "analyse": "analyze", "artefact": "artifact",
+    "behaviour": "behavior", "cancelled": "canceled", "cancelling": "canceling", "catalogue": "catalog",
+    "centre": "center", "cheque": "check", "colour": "color", "defence": "defense", "dialogue": "dialog",
+    "enrolment": "enrollment", "favour": "favor", "fibre": "fiber", "fulfil": "fulfill", "grey": "gray",
+    "honour": "honor", "initialise": "initialize", "judgement": "judgment", "labelled": "labeled",
+    "labelling": "labeling", "labour": "labor", "licence": "license", "litre": "liter", "metre": "meter",
+    "modelled": "modeled", "modelling": "modeling", "neighbour": "neighbor", "normalise": "normalize",
+    "offence": "offense", "optimise": "optimize", "organisation": "organization", "organise": "organize",
+    "programme": "program", "recognise": "recognize", "serialise": "serialize", "summarise": "summarize",
+    "theatre": "theater", "travelled": "traveled", "travelling": "traveling", "tyre": "tire"
+  },
+  "endings": ["", "s", "d", "r", "rs", "ed", "es", "ing", "ful", "able", "ation", "ations"],
+  "us_words": ["analyses", "programmed", "programmer", "programmers"],
+  "measures": {
+    "length": "ft", "width": "ft", "height": "ft", "depth": "ft", "distance": "ft", "diameter": "in", "radius": "ft",
+    "elevation": "ft", "altitude": "ft", "flow": "gpm", "pressure": "psi", "area": "sqft", "volume": "gal",
+    "weight": "lb", "mass": "lb", "temperature": "f"
+  },
+  "imperial": [
+    "in", "inch", "inches", "ft", "feet", "yd", "mi", "miles", "sqft", "acre", "acres", "cuft", "gal", "gallons",
+    "gpm", "gph", "cfm", "psi", "psig", "lb", "lbs", "oz", "f", "degf", "fahrenheit"
+  ],
+  "metric": ["m", "cm", "mm", "km", "kg", "c", "l", "ml", "lpm", "kpa", "sqm", "m2", "m3", "kph", "kmh", "celsius"],
+  "platform_names": ["maxLength", "minLength"],
+  "not_measures": ["px", "pixels", "ratio", "pct", "percent", "fraction", "factor", "count", "index", "id", "class", "type", "unit", "units", "label", "name", "key"],
+  "languages": {
+    "TypeScript": ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"],
+    "Rust": ["rs"],
+    "Python": ["py"],
+    "Go": ["go"],
+    "Java": ["java"],
+    "Kotlin": ["kt"],
+    "Swift": ["swift"],
+    "Ruby": ["rb"],
+    "C#": ["cs"],
+    "SQL": ["sql"],
+    "Terraform": ["tf"],
+    "Shell": ["sh", "bash", "zsh"]
+  }
+}

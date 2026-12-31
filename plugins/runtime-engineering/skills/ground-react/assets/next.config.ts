@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
-// The policy Next.js documents for an app without nonces. A nonce needs every page rendered for its
-// request, and Cache Components serves a prerendered shell, so inline scripts and styles are allowed:
-// the shell's own inline scripts carry no nonce, and Material UI writes its styles as <style> elements.
-// React needs `eval` in development only. A source the app adds (an image host, an API) is named here.
+// Inline scripts and styles are allowed because a prerendered shell cannot carry a nonce. React needs `eval` in development only.
 const isDevelopment = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",

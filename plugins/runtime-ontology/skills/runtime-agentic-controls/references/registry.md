@@ -4,7 +4,7 @@ The registry's fields, the attribute on the screen and every form the check read
 
 ## What the registry is for
 
-The control registry is the product's dynamic FAQ: for every thing a person or agent can do, it says where it is, what it is called, which object it acts on, what it reads and changes, and who may do it. A browser check reads it to drive the product by id, the index reads it to answer "how do I...", and a site map (the file /ground-ontology's `references/shapes.md` defines) builds its edges from it. Each entry is a sentence of the product's ontology (/ground-ontology): this control runs this action on this object.
+The control registry is the product's dynamic FAQ: for every thing a person or agent can do, it says where it is, what it is called, which object it acts on, what it reads and changes, and who may do it. A browser check reads it to drive the product by id, and a site map (the file /ground-ontology's `references/shapes.md` defines) builds its edges from it. Each entry is a sentence of the product's ontology (/ground-ontology): this control runs this action on this object.
 
 ## The registry
 
@@ -21,11 +21,17 @@ An `api` or `tool` control's arguments are its action's `inputs` in `ontology.js
 
 An `api` control whose `surface` is a path (`/api/x`, or with its method, `POST /api/x`) is held to the code: the check looks for that path as a string literal in a code file under the code root (comments blanked, tests skipped) and reports the control when no file has it. A route built from pieces, mounted under a prefix, or defined only by a file's place (a Next.js `route.ts`) is not a literal the check can find; give it one, such as a route constant.
 
+A crate or module may keep its own controls in a `control-registry.part.json` anywhere under the registry's folder, holding only `controls`, `carriers` and `families`; the check reads them with the root registry as one, and an id in two files is a `parts` finding.
+
 ## On the screen
 
 Each control a person uses carries `data-agentic-control-id="<id>"`. A control repeated on each row, tile or item also carries `data-agentic-control-value="<the object's id>"`, the id of the object it acts on, so an agent picks the right row. The check reads the attribute as a JSX attribute or an object key (`'data-agentic-control-id': 'x'`, as MUI slotProps and inputProps set it); a template literal such as `nav-${path}` as a pattern that must match a registered id; and a `controlId` prop given a literal as credit for that registered control, when some code sets the attribute from that prop. When the value, or a `controlId` prop's value, is a conditional (`open ? "a" : "b"`), each string literal branch is read as a literal id, on one line or several; a branch that is a name or a call is read as nothing. A pattern whose fixed text is under three characters, or that has no fixed start or end (`${id}`, `${a}-${b}`), is refused as too wide and credits nothing. Two optional parts of the registry cover ids that code builds. `carriers: [{ "function": "idOf", "arg": 1 }]` names a function that makes a control id: a string literal at that position of a call to it is read as a literal id and held to the registry both ways; a string that merely equals a registered id elsewhere earns no credit. `families: [{ "id", "template", "home", "from" }]` declares ids built from one template, such as `${group}-${field}` (written as in the code, without backticks), where `home` is the place that sets it and `from` the table the ids come from; a control joins it with `"family": "<id>"`. The check finds both homes, requires the template as a control id inside `home`'s block, requires each member to fit it, and then credits the members as `byFamily`. A template too wide to credit anything is allowed only there; the same template elsewhere is still refused. It reports a family whose template is not at its home, a member that does not fit, a family with no member and a control naming no family. The check proves the template and the members agree, not that the table and the registry list the same ids: a product with families writes its own test that builds the ids from the `from` table and asserts they equal the registry's members of that family.
 
 The summary counts the screen controls each credit reached, apart: `literal`, `byFamily`, `byPattern`, `byPassedProp` and `none`; `--strict` also fails a control only a pattern credits, naming the pattern and its place. It skips markdown, JSON and test files.
+
+`node check-controls.mjs <repository folder>` reads the ontology from `<folder>/ontology.json` (`--ontology` names another), the registry the ontology's `controls.registry` names, else `<folder>/control-registry.json` (`--registry`), and the source under the ontology's `codeRoot` and `roots`, else the folder. It exits 0 when they agree, 1 on any finding and 2 when an input cannot be read.
+
+A `codeRoot`, root or registry that ontology.json places outside the folder's git repository is refused unless the run passes `--allow-outside`.
 
 ## The fixture
 

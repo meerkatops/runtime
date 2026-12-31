@@ -422,8 +422,8 @@
             "propose",
             "never"
           ],
-          "default": "allowed",
-          "description": "What an agent may do with it: allowed (the default) runs it directly; propose prepares it and a person applies it; never leaves it to the person alone (rule 15), as a rule with id person-only also says."
+          "default": "never",
+          "description": "What an agent may do with it: allowed runs it directly; propose prepares it and a person applies it; never (the default, so an action with no mark is no agent tool) leaves it to the person alone (rule 15), as a rule with id person-only also says."
         },
         "module": {
           "$ref": "#/$defs/id",

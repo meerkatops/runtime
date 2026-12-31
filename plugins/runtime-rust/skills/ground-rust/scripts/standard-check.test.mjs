@@ -6,14 +6,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { FILES, crateAllows } from "./standard-check.mjs";
+import { FILES, crateAllows, withoutComments } from "./standard-check.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./standard-check.mjs", import.meta.url));
 const ASSETS = fileURLToPath(new URL("../assets/", import.meta.url));
 
 const MAP_NONE = "# MAP\n\n## Differences from the standard\n\nNone.\n";
 
-/** A repo holding every file the standard names, its own values where the standard leaves them per repo. */
 function standardRepo(t) {
   const repo = mkdtempSync(join(tmpdir(), "standard-check-"));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
@@ -85,7 +84,6 @@ test("a file named only outside the heading is not listed", (t) => {
   assert.equal(lines[0], "THIRD-PARTY: missing");
 });
 
-// Lints: deny at the workspace, allowed per crate the MAP names, every other relaxation refused.
 
 const UNSAFE_MAP =
   "# MAP\n\n## Unsafe crates\n\n| Crate | Why | Proof |\n|---|---|---|\n| `fixture-core` | the codec reads aligned u32 words | `ci/proof/miri-fixture-core.sh` |\n\n## Differences from the standard\n\nNone.\n";
@@ -143,6 +141,19 @@ test("a workspace lint the standard sets, deleted, is refused even when listed",
   const { code, lines } = run(repo);
   assert.equal(code, 1, lines.join("\n"));
   assert.ok(lines.includes('Cargo.toml: [workspace.lints] unsafe_code is missing; the standard sets "deny" (refused)'), lines.join("\n"));
+});
+
+test("dev debug info heavier than builds.md, or missing, is refused even when listed", (t) => {
+  const repo = standardRepo(t);
+  const manifest = readFileSync(join(repo, "Cargo.toml"), "utf8")
+    .replace('[profile.dev]\ndebug = "line-tables-only"', "[profile.dev]\ndebug = true")
+    .replace('[profile.dev.package."*"]\ndebug = 0\n', "");
+  put(repo, "Cargo.toml", manifest);
+  put(repo, "MAP.md", "# MAP\n\n## Differences from the standard\n\n- `Cargo.toml` keeps full debug info.\n");
+  const { code, lines } = run(repo);
+  assert.equal(code, 1, lines.join("\n"));
+  assert.ok(lines.includes("Cargo.toml: [profile.dev] debug = true keeps more debug info than builds.md allows (refused)"), lines.join("\n"));
+  assert.ok(lines.includes('Cargo.toml: [profile.dev.package."*"] debug is missing; builds.md sets 0 (refused)'), lines.join("\n"));
 });
 
 test("a workspace lint below the standard's level is refused even when listed", (t) => {
@@ -213,4 +224,19 @@ test("comments and strings hold no crate attribute; a block comment inside one i
   assert.deepEqual(crateAllows('const S: &str = r#"#![allow(z)]"#; const T: &str = "#![allow(w)]";'), []);
   assert.deepEqual(crateAllows("#![allow(/* why */ unsafe_code)]"), ["unsafe_code"]);
   assert.deepEqual(crateAllows('#![expect(dead_code, reason = "see // here (x)")]'), ["dead_code"]);
+});
+
+test("whitespace between an inner attribute's tokens hides nothing", () => {
+  assert.deepEqual(crateAllows("#! [allow(unsafe_code)]\n# ! [ expect (clippy::a)]\n#\n!\n[cfg_attr (test, allow(b))]"), ["unsafe_code", "clippy::a", "b"]);
+});
+
+test("the other characters rustc reads as whitespace hide nothing between an attribute's tokens", () => {
+  for (const space of ["\u0085", "\u200E", "\u200F"]) {
+    assert.deepEqual(crateAllows(`#${space}!${space}[${space}allow${space}(unsafe_code)]`), ["unsafe_code"], `U+${space.charCodeAt(0).toString(16)}`);
+  }
+  assert.equal(withoutComments('"\u200E" \u200E'), '" "  ');
+});
+
+test("whitespace and comments inside a lint path hide nothing", () => {
+  assert.deepEqual(crateAllows('#![allow(clippy :: unwrap_used, clippy::\n  /* why */ panic)]\n#![cfg_attr(test, expect(clippy\t::\tpedantic, reason = "a b"))]'), ["clippy::unwrap_used", "clippy::panic", "clippy::pedantic"]);
 });

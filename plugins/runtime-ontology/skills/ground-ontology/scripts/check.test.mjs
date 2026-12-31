@@ -1,4 +1,6 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
+import { sqlBlock } from "./ontology-sql.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,7 +22,8 @@ test("the worked example passes the exists check", () => {
 });
 
 test("the seeded copy fails, naming each defect", () => {
-  const { findings } = checkOntology(join(ASSETS, "example-broken"));
+  // Its code root is the example beside it, which outside a git repository is outside the folder checked.
+  const { findings } = checkOntology(join(ASSETS, "example-broken"), { allowOutside: true });
   const messages = findings.map((f) => `${f.rule}: ${f.message}`);
   for (const expected of [
     /^shape: .*Payment.* is missing "owner"/,
@@ -34,7 +37,6 @@ test("the seeded copy fails, naming each defect", () => {
     /^pattern: implementation of keepOnRecord in Room is a deviation with no reason/,
     /^resolve: implementation of keepOnRecord in Customer's home src\/customer.ts:40: src\/customer.ts has 9 lines/,
     /^control: control booking-cancel runs "cancelBooking", which is not a declared action/,
-    // One per rule on aliases, interfaces, rules, links, derived fields, systems, roots, enums and blocks.
     /^alias: alias Guest of Room already names Customer/,
     /^interface: object type Booking implements Named but does not declare its field name/,
     /^rules: action cancelReservation declares its rule onlyConfirmed twice/,
@@ -47,16 +49,13 @@ test("the seeded copy fails, naming each defect", () => {
     /^block: field Room.floor is in src\/room.ts but not in Room's own block src\/room.ts#Room \(line 1\) to line 5/,
     /^link: link bookedBy is held by Customer.id, which is not a field of its from type Booking/,
     /^control: control booking-create writes Booking.price, which is not a declared ObjectType.field/,
-    // One test per rule on view actions and symbol homes.
     /^view-writes: action showBooking is a view but writes Booking.status/,
     /^view-reads: action copyBooking is a view that reads nothing/,
     /^change-writes: action registerCustomer is a change that writes nothing/,
     /^symbol: implementation of keepOnRecord in createBooking's home src\/booking.ts#archiveBooking: archiveBooking is not in src\/booking.ts/,
-    // One per rule on storage: a location two types hold, a key that is not a field, a parent that is not a link.
     /^two-owners: object types Room and Booking both store records at bookings/,
     /^storage: Booking's storage at bookings names bookingRef as its key, which is not a declared field of Booking/,
     /^storage: Booking's storage at bookings is erased under bookedFor, which is not a declared link/,
-    // A control's writes that differ from its action's.
     /^copy: control customer-register's writes differ from its action registerCustomer's: it adds Customer.name, Customer.email; leave writes out/,
   ]) {
     assert.ok(messages.some((m) => expected.test(m)), `${expected} in\n${messages.join("\n")}`);
@@ -78,7 +77,7 @@ test("the seeded change fails once per drift rule and offers its new file and ty
 test("a new file listed in ignored is no candidate, and a change of candidates only passes", () => {
   const diff = ["diff --git a/src/screens.tsx b/src/screens.tsx", "--- /dev/null", "+++ b/src/screens.tsx", "@@ -0,0 +1 @@", "+export const x = 1;", ""].join("\n");
   const { located, checked } = checkOntology(EXAMPLE);
-  assert.deepEqual(checkOntology(EXAMPLE, { diff, repo: EXAMPLE }), { findings: [], candidates: [], located, unwatched: [], checked });
+  assert.deepEqual(checkOntology(EXAMPLE, { diff, repo: EXAMPLE }), { findings: [], candidates: [], located, unwatched: [], notes: [], checked });
   const fresh = ["diff --git a/src/notes.ts b/src/notes.ts", "--- /dev/null", "+++ b/src/notes.ts", "@@ -0,0 +1 @@", "+export type Note = string;", ""].join("\n");
   const { findings, candidates } = checkOntology(EXAMPLE, { diff: fresh, repo: EXAMPLE });
   assert.deepEqual(findings, []);
@@ -119,7 +118,7 @@ test("an api or tool control is not held to a screen", () => {
   });
 });
 
-/** Turns the example's customer-register into an api control on a route. @param {string} dir @param {string} surface */
+/** @param {string} dir @param {string} surface */
 const asApi = (dir, surface) => edit(join(dir, "control-registry.json"), '"kind": "screen",\n      "label": "Create account",\n      "surface": "/sign-up"', `"kind": "api",\n      "label": "Create account",\n      "surface": "${surface}"`);
 
 test("an api control's route must be a string literal in the code, with or without its method", () => {
@@ -144,19 +143,20 @@ test("an api route only a comment or a test names is in no code file", () => {
   });
 });
 
-test("an api or tool control whose action declares no inputs fails; with inputs it passes", () => {
+test("an api or tool control whose action declares no inputs or no agent fails; with both it passes", () => {
   withCopy(EXAMPLE, (dir) => {
     edit(join(dir, "control-registry.json"), '"id": "booking-cancel",\n      "kind": "screen"', '"id": "booking-cancel",\n      "kind": "tool"');
     edit(join(dir, "src", "screens.tsx"), 'data-agentic-control-id="booking-cancel"', "");
     assert.deepEqual(checkOntology(dir).findings.map((f) => `${f.rule}: ${f.message}`), [
+      'agent-mark: control booking-cancel is a tool control for cancelBooking, which says no agent: a missing agent reads as never, so no agent is given it; mark the action agent "allowed", "propose" or "never" (rule 15)',
       "inputs: control booking-cancel is a tool control for cancelBooking, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)",
     ]);
-    edit(join(dir, "ontology.json"), '"reads": ["Booking.id", "Booking.status"],\n      "writes": ["Booking.status", "Booking.canceledAt"]', '"inputs": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string" } }, "required": ["id"] },\n      "reads": ["Booking.id", "Booking.status"],\n      "writes": ["Booking.status", "Booking.canceledAt"]');
+    edit(join(dir, "ontology.json"), '"reads": ["Booking.id", "Booking.status"],\n      "writes": ["Booking.status", "Booking.canceledAt"]', '"agent": "propose",\n      "inputs": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string" } }, "required": ["id"] },\n      "reads": ["Booking.id", "Booking.status"],\n      "writes": ["Booking.status", "Booking.canceledAt"]');
     assert.deepEqual(checkOntology(dir).findings, []);
   });
 });
 
-/** Replaces registerCustomer's inputs in a copy of the example. @param {string} dir @param {string} inputs */
+/** @param {string} dir @param {string} inputs */
 const withInputs = (dir, inputs) => {
   const file = join(dir, "ontology.json");
   const onto = JSON.parse(readFileSync(file, "utf8"));
@@ -245,7 +245,7 @@ test("a control's requires, reads and writes equal its action's as sets, order i
   });
 });
 
-/** Sets a field of the example in a copy. @param {string} dir @param {(onto: any) => void} change */
+/** @param {string} dir @param {(onto: any) => void} change */
 const changeOntology = (dir, change) => {
   const file = join(dir, "ontology.json");
   const onto = JSON.parse(readFileSync(file, "utf8"));
@@ -453,5 +453,16 @@ test("--settle fails a change whose new source file nobody added or ignored, and
   assert.equal(run([]).status, 0);
   const settled = run(["--settle"]);
   assert.equal(settled.status, 1);
-  assert.match(settled.stdout, /"ok":false,"findings":0,"candidates":2/);
+  assert.match(settled.stdout, /"ok":false,"findings":0,"warnings":0,"candidates":2/);
+});
+
+test("a --diff file that is missing is an input that could not be read: exit 2", () => {
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL("./check.mjs", import.meta.url)), EXAMPLE, "--diff", join(EXAMPLE, "no-such.diff")], { encoding: "utf8" });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /E_ONTOLOGY_INPUT.*--diff .* cannot be read/);
+});
+
+test("a statement ends at its own semicolon, never one inside a block comment", () => {
+  const lines = ["ALTER TABLE booking /* old; gone", "  /* nested; */ still; */", "  ADD COLUMN note text;", "SELECT 1;"];
+  assert.deepEqual(sqlBlock(lines, 1), { first: 1, last: 3 });
 });

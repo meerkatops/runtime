@@ -5,7 +5,6 @@ import { expect, test } from "vitest";
 import { NoticeForm } from "./notice-form";
 import type { NoticeFormState } from "./notice-form";
 
-/** A stand-in for the Server Function that answers `status` and keeps what the form sent. */
 function fakeAction(status: NoticeFormState["status"]): {
   action: (previous: NoticeFormState, formData: FormData) => Promise<NoticeFormState>;
   sentTexts: FormDataEntryValue[];

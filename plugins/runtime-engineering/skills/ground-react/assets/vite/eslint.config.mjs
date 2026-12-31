@@ -19,9 +19,7 @@ export default defineConfig([
       // React's rules, for the JSX transform that needs no `React` in scope.
       react.configs.flat.recommended,
       react.configs.flat["jsx-runtime"],
-      // The Rules of Hooks and the React Compiler's diagnostics.
       reactHooks.configs.flat.recommended,
-      // Accessibility: the whole recommended set.
       jsxA11y.flatConfigs.recommended,
     ],
     // No circular imports: the settings let the rule find, read and follow a `.ts` or `.tsx` file

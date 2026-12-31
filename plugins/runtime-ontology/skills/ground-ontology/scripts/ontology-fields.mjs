@@ -1,15 +1,15 @@
 // @ts-check
-// An object type's fields against its home: each in the type's own block, and each enum's values as the code
-// declares them, compared both ways.
 import { dirname, resolve } from "node:path";
-import { blockAt, homeSymbol, placeOf, wholeWord } from "./ontology-code.mjs";
+import { blockAt, findSymbol, homeSymbol, placeOf, wholeWord } from "./ontology-code.mjs";
 import { records, strings, text } from "./ontology-input.mjs";
-import { alterOps, isSqlFile, sqlNames, sqlNormal } from "./ontology-sql.mjs";
+import { alterOps, isSqlFile, sqlDefinition, sqlInRust, sqlNames, sqlNormal } from "./ontology-sql.mjs";
 
 /** @typedef {import("./ontology-input.mjs").Finding} Finding */
 /** @typedef {import("./ontology-input.mjs").Json} Json */
 /** @typedef {import("./ontology-code.mjs").Code} Code */
 /** @typedef {import("./ontology-code.mjs").Home} Home */
+/** @typedef {import("./ontology-exists.mjs").Named} Named */
+/** @typedef {import("./ontology-exists.mjs").Owned} Owned */
 /** @typedef {{ code: Code, file: string }} Follow where an enum's type is read from, and the code its imports resolve in */
 
 const LITERAL = /"([^"\\]*)"|'([^'\\]*)'/g;
@@ -25,10 +25,7 @@ const literals = (source) => [...source.matchAll(LITERAL)].map(([, a, b]) => a ?
 /** @param {string} name @returns {string} the name as a regular expression's text */
 const escaped = (name) => name.replace(/[$]/g, "\\$");
 
-/**
- * The file an import names, when it is a relative path that resolves to a file under the same root as the importer.
- * @param {Follow} from @param {string} spec @returns {{ file: string, lines: string[] } | null}
- */
+/** @param {Follow} from @param {string} spec @returns {{ file: string, lines: string[] } | null} */
 function importedFile(from, spec) {
   if (!spec.startsWith(".")) return null;
   const root = from.code.rootOf(from.file);
@@ -43,8 +40,7 @@ function importedFile(from, spec) {
 }
 
 /**
- * The values an enum's type names, written out where it is declared: in this file, or in a file this one imports from
- * under the same root. An import line is never read as a value.
+ * An import line is never read as a value.
  * @param {string} name a type, enum or constant @param {string[]} lines @param {Follow | null} where @param {number} depth
  * @returns {Set<string> | null} null when no literal value is written out where it can be read
  */
@@ -77,14 +73,12 @@ function valuesNamed(name, lines, where, depth) {
 }
 
 /**
- * The values the code declares for an enum field: a literal union on the field's own line, or the union, enum or
- * constant tuple its type names, declared in the same file or in a file it imports from under the same root. Null when
- * no value is written out where it can be read, which the caller lists as unwatched.
+ * Null when no value is written out where it can be read, which the caller lists as unwatched.
  * @param {string[]} lines @param {string[]} scope the lines to find the field in @param {string} name
  * @param {Follow} [follow] the file and code roots to follow an import through; without it only this file is read
  * @returns {Set<string> | null}
  */
-export function codeEnumValues(lines, scope, name, follow) {
+function codeEnumValues(lines, scope, name, follow) {
   const fieldLine = new RegExp(`^\\s*(?:readonly\\s+|pub\\s+)?["']?${escaped(name)}["']?\\??\\s*:\\s*(.+)$`);
   const typed = scope.map((l) => fieldLine.exec(l)?.[1]).find((t) => t !== undefined);
   if (typed === undefined) return null;
@@ -95,23 +89,34 @@ export function codeEnumValues(lines, scope, name, follow) {
   return valuesNamed(named, lines, follow ?? null, 0);
 }
 
+/** @param {Code} code @param {string} file @param {string} symbol @returns {boolean} */
+function isTableInRust(code, file, symbol) {
+  if (!file.endsWith(".rs") || new RegExp(`\\b(?:struct|enum|trait|type|union)\\s+${escaped(symbol)}\\b`).test((code.source(file) ?? []).join("\n"))) return false;
+  return sqlInRust(code.read(file) ?? []).some((line) => {
+    const defined = sqlDefinition(line);
+    return defined?.kind === "table" && sqlNames(defined.name, symbol);
+  });
+}
+
 /**
- * The columns a SQL home's table gains from `alter table ... add column` statements in the SQL files of its root.
+ * A table's columns also arrive by later migrations, in SQL files or a Rust module's strings.
  * @param {Code} code @param {string} file the home's file @param {string} table the home's symbol @returns {Set<string>}
  */
-export function alteredColumns(code, file, table) {
+function alteredColumns(code, file, table) {
   const root = code.rootOf(file);
+  const folder = isSqlFile(file) ? null : file.replace(/(?:[\\/]mod)?\.rs$/, "");
   /** @type {Set<string>} */
   const added = new Set();
   for (const other of code.files()) {
-    if (!isSqlFile(other) || !code.under(other, root)) continue;
-    for (const op of alterOps(code.read(other) ?? [])) if (sqlNames(op.table, table) || sqlNames(sqlNormal(table), op.table)) added.add(op.column);
+    const rust = folder !== null && other.endsWith(".rs") && (other === file || code.under(other, folder));
+    if ((!rust && !isSqlFile(other)) || !code.under(other, root)) continue;
+    const lines = code.read(other) ?? [];
+    for (const op of alterOps(rust ? sqlInRust(lines) : lines)) if (sqlNames(op.table, table) || sqlNames(sqlNormal(table), op.table)) added.add(op.column);
   }
   return added;
 }
 
 /**
- * Checks one object type's fields against its home file.
  * @param {Code} code @param {Json} object @param {string} at @param {Home} home @param {Finding[]} out
  * @param {Finding[]} [unwatched] where an enum whose values cannot be read is listed
  * @returns {string[]} the fields found in the home file
@@ -126,7 +131,8 @@ export function checkFieldsInHome(code, object, at, home, out, unwatched = []) {
   const whole = lines.join("\n");
   const inScope = scope.join("\n");
   const said = (/** @type {string} */ name, /** @type {string} */ where) => (sql ? new RegExp(wholeWord(name).source, "i") : wholeWord(name)).test(where);
-  const later = sql ? alteredColumns(code, home.file, homeSymbol(text(object, "home")) || text(object, "symbol") || id) : new Set();
+  const symbol = homeSymbol(text(object, "home")) || text(object, "symbol") || id;
+  const later = sql || isTableInRust(code, home.file, symbol) ? alteredColumns(code, home.file, symbol) : new Set();
   /** @type {string[]} */
   const found = [];
   for (const field of records(object.fields)) {
@@ -153,4 +159,21 @@ export function checkFieldsInHome(code, object, at, home, out, unwatched = []) {
     if (extra.length > 0) out.push({ rule: "enum", at: `${at}/fields`, message: `field ${id}.${name}: the ontology declares ${extra.join(", ")}, which ${file} lacks` });
   }
   return found;
+}
+
+// A string's text declares nothing; a quoted key before a colon does.
+const STRING = /(["'`])(?:\\.|(?!\1)[^\\])*\1(?!\s*\??\s*:)/g;
+const MODIFIERS = "(?:(?:pub(?:\\([^)]*\\))?|public|private|protected|readonly|static|declare|override|accessor)\\s+)*";
+
+/** @param {Code} code @param {Named} held @param {Owned | undefined} owned the object type that holds the name */
+export function stillDeclared(code, { name, file }, owned) {
+  const sql = isSqlFile(file);
+  if (owned === undefined || name === owned.symbol || !owned.fields.has(name)) return findSymbol(code.source(file) ?? [], name, sql).defines;
+  const lines = code.source(file) ?? [];
+  const block = blockAt(lines, owned.line);
+  const word = `["']?${name.replace(/[$]/g, "\\$")}["']?`;
+  // At a line's start, after an opening bracket or separator on a one-line declaration, or assigned on self or this.
+  const inline = sql ? "\\s+[A-Za-z]" : "\\s*\\??\\s*:";
+  const declares = new RegExp(`^\\s*${MODIFIERS}${word}(?![\\w$.])|[{(,;]\\s*${MODIFIERS}${word}${inline}|\\b(?:self|this)\\.${word}\\s*[:=](?!=)`, sql ? "i" : "");
+  return lines.slice(block.first - 1, block.last).some((l) => declares.test(l.replace(STRING, '""')));
 }

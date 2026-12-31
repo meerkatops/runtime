@@ -1,18 +1,13 @@
 #!/bin/sh
-# The lib layer's import ban, read from cargo's own graph. A lib-* crate never depends on a product crate (every
-# workspace member not named lib-*), and depends on another lib-* crate only by an edge listed in $allowed. A lib-*
-# crate and a *-core crate never depend on an async runtime named in $runtimes, directly or through any dependency:
-# a runtime belongs to the entry crate.
-# Every target is read (--target all), so a Linux-only dependency is seen on a Mac; normal, build and dev edges all
-# count. Exit 0 clean; 1 a forbidden edge, one line each; 2 cargo could not answer.
+# Fails when a lib-* or *-core crate depends on a product crate or an async runtime, read from cargo's own graph.
+# Every target is read (--target all), so a Linux-only dependency is seen on a Mac.
+# Exit 0 clean; 1 a forbidden edge, one line each; 2 cargo could not answer.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 command -v cargo >/dev/null 2>&1 || PATH="$HOME/.cargo/bin:$PATH"
 
-# The lib-to-lib edges this repo allows, "<lib>:<dep>" each, space-separated; a listed edge is a difference from
-# the standard and is named in MAP.md. It never excuses a lib-to-product edge or an async runtime.
+# Lib-to-lib edges this repo allows, "<lib>:<dep>" each; each is named in MAP.md. Never a product or runtime edge.
 allowed=""
-# The async runtimes no lib-* or *-core crate may depend on.
 runtimes="tokio async-std smol"
 
 name_of() { sed -n 's/^\([A-Za-z0-9_-][A-Za-z0-9_-]*\) v.*/\1/p'; }
@@ -47,7 +42,6 @@ for crate in $libs $cores; do
   for dep in $(printf '%s\n' "$deps" | name_of | sort -u); do
     [ "$dep" = "$crate" ] && continue
     case " $runtimes " in *" $dep "*) continue ;; esac
-    # The rest is the lib layer's ban; a core crate is a product crate and imports as MAP.md says.
     case "$crate" in lib-*) ;; *) continue ;; esac
     case "$dep" in
       lib-*) case " $allowed " in *" $crate:$dep "*) continue ;; esac ;;
