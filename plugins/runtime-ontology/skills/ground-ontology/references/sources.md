@@ -1,6 +1,6 @@
 # Sources: the pages an ontology claim rests on
 
-Each fact below was read from its page on 2026-12-02, and those under "Fields beyond the core" on 2026-12-03. Read the page again before citing it; quote it, do not paraphrase a definition.
+Each fact below was read from its page. Read the page again before citing it; quote it, do not paraphrase a definition.
 
 ## What an ontology is
 

@@ -16,12 +16,13 @@ All tsc runs share one deadline, each in its own process group, killed at the de
 
 Trust, not deny-lists: the hook runs the project's own installed compiler (node_modules/typescript), which is project
 code, so no hook can make an untrusted repo safe. (tsc itself loads no language-service plugins.) The hook
-runs only when CLAUDE_PROJECT_DIR's real path is under a trusted root listed in ~/.config/engineer-agents/trusted-roots
-(hookkit.py says how that file is read; nothing is trusted by default).
-Elsewhere it says "not a trusted repo; type check skipped" once per session. Each skip (untrusted repo, no tsc, a file
+runs only when the project root's real path is under a trusted root listed in ~/.config/engineer-agents/trusted-roots
+(hookkit.py says how that file is read; nothing is trusted by default). The project root is the edited file's git work
+tree, else the cwd's, else CLAUDE_PROJECT_DIR, so listing a parent folder trusts every repo later cloned under it.
+In an untrusted repo it says "not a trusted repo; type check skipped" once per session. Each skip (untrusted repo, no tsc, a file
 in no tsconfig) is said once and is silent after that, so silence after a skip means unchecked.
 
-Security: acts only on files whose real path is inside CLAUDE_PROJECT_DIR. tsc and the compiler API are the project's
+Security: acts only on files whose real path is inside the project root. tsc and the compiler API are the project's
 own node_modules/typescript, found from the file up to the project root and used only when its real path is inside
 the project; a project with none gets "no tsc in this project; skipped" once per session. git runs with fsmonitor and
 hooks off and no system config; state lives in a per-user 0700 dir checked with lstat and opened with O_NOFOLLOW.

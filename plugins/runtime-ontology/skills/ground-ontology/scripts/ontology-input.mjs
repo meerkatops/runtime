@@ -1,10 +1,9 @@
 // @ts-check
-// Reads the ontology's JSON inputs, bounded, and validates them against ontology.schema.json.
 import { readFileSync, realpathSync, statSync } from "node:fs";
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
-/** @typedef {{ rule: string, at: string, message: string }} Finding */
+/** @typedef {{ rule: string, at: string, message: string, control?: string, warning?: boolean }} Finding */
 /** @typedef {Record<string, unknown>} Json */
 
 export class InputError extends Error {
@@ -64,8 +63,7 @@ export function readJson(path) {
 }
 
 /**
- * Validates a value against the subset of JSON Schema ontology.schema.json uses, so the schema stays the one home
- * of the shape.
+ * Only the JSON Schema subset ontology.schema.json uses, so the schema stays the one home of the shape.
  * @param {unknown} schema @param {Json} defs @param {unknown} value @param {string} at @param {Finding[]} out
  */
 export function validate(schema, defs, value, at, out) {
@@ -76,11 +74,14 @@ export function validate(schema, defs, value, at, out) {
     return;
   }
   const shape = (/** @type {string} */ message) => out.push({ rule: "shape", at, message });
-  switch (schema.type) {
+  // Where a schema lists types, the one the value has is checked, else the first.
+  const type = Array.isArray(schema.type) ? (schema.type.find((t) => t === (isRecord(value) ? "object" : typeof value)) ?? schema.type[0]) : schema.type;
+  switch (type) {
     case "object": {
       if (!isRecord(value)) return shape("must be an object");
       const properties = isRecord(schema.properties) ? schema.properties : {};
       for (const key of strings(schema.required)) if (!(key in value)) shape(`is missing "${key}"`);
+      if (typeof schema.minProperties === "number" && Object.keys(value).length < schema.minProperties) shape(`needs at least ${schema.minProperties} entry`);
       for (const [key, child] of Object.entries(value)) {
         if (schema.propertyNames !== undefined) validate(schema.propertyNames, defs, key, `${at}/${key}`, out);
         if (key in properties) validate(properties[key], defs, child, `${at}/${key}`, out);

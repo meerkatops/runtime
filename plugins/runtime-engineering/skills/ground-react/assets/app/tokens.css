@@ -1,7 +1,4 @@
-/* The one theme source. Every color, space, radius and font the app uses is named here,
-   and this is the only file that may hold a color literal (tools/check-tokens.mjs).
-   app/theme.ts hands each one to Material UI. Light is the default; dark follows the
-   operating system setting. */
+/* The only file that may hold a color literal; tools/check-tokens.mjs enforces it. */
 :root {
   color-scheme: light dark;
 

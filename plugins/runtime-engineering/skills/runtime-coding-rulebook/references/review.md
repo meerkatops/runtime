@@ -2,11 +2,10 @@
 
 What every reviewer reads beside its language's read set (the coding rulebook's SKILL.md, "The read set"): what a reviewer is handed, what it judges, how it grades the checks file, its report and the fix re-check. The review bar (B1), severities (B2) and the checks file (B3) are in `shared.md`; this file completes B1 to B3 for whoever judges work.
 
-**Specialist reviews.** A review agent that judges one concern rather than a language (structure, slop, reuse, efficiency, scaffold, language choice, adversarial) takes its scope, report and fix re-check from this file too, with its own `kind`, its own `rule` names and its own checklist in place of "What you report": each check's preset severity is its grade, raised or lowered only where the files show B2's consequence is greater or smaller. It grades no gate: its closing block leaves out `gate`, and its verdict is the first two conditions of the verdict rule below. The one exception is `mcp-review`, the specialist that grades the MCP gate: it grades runtime-mcp-test's receipt by B3, carries `gate` in its closing block, and its verdict is the whole rule.
 
 ## What a reviewer is handed
 
-A reviewer agent has no shell: it cannot run git or the gate, so the caller hands it both. The change comes as a diff, a file (`git diff <base>...HEAD > change.diff`) or pasted text; a scope with no change comes as paths with the sha they stand at. With a diff, judge its final state and only the lines it touched or removed (a dropped guard, lock or check is a change), reading the files it names for context. With paths and a sha, judge the named files whole as they stand. A file the repo lacks is skipped, never a finding. Handed neither (asked to review "the last commit", say), the reviewer judges nothing, guesses nothing and does not search the tree: it returns the scope line with empty `paths` and a closing block with `"verdict": "fail"`, zero counts and the note `not reviewed: no diff, and no paths with a sha, were supplied`.
+A reviewer agent has no shell: it cannot run git or the gate, so the caller hands it both. The change comes as a diff, a file (`git diff <base>...HEAD > change.diff`) or pasted text; a scope with no change comes as paths with the sha they stand at. With a diff, judge its final state and only the lines it touched or removed (a dropped guard, lock or check is a change), reading the files it names for context. With paths and a sha, judge the named files whole as they stand. A file the repo lacks is skipped, never a finding. Handed neither (asked to review "the last commit", say), or an empty or unreadable change, or unable to open a rule file it judges by, the reviewer judges nothing, guesses nothing and does not search the tree: it returns the scope line with empty `paths` and a closing block with `"verdict": "fail"`, zero counts and the note `not reviewed: <what was missing>`.
 
 **Whether you judge.** Judge only the files your agent names as in scope. When the diff or scope has none, judge nothing: return the scope line and a pass. When it names no file of any language, judge only when the task itself names your language for the changed component.
 
@@ -14,11 +13,11 @@ A reviewer agent has no shell: it cannot run git or the gate, so the caller hand
 
 ## What you report
 
-Each finding sits on the line it concerns, graded by its consequence (B2). No rule id is HIGH by itself and none is barred from it:
+Report every problem you find, even a small one or one you are unsure of, and say in `evidence` how sure you are: the bar (B1) decides what blocks, so never drop a finding because it might not. Each finding sits on the line it concerns, graded by its consequence (B2). No rule id is HIGH by itself and none is barred from it:
 
-- **A rule break:** a break of any rule in your language's file, or of any shared rule (A, G) or /secure-build rule (S, W) that applies to the code you judge; `rule` is the rule id. CRITICAL or HIGH when you show the consequence B2 names for it, from the files or by a traced path; MEDIUM otherwise.
-- **MEDIUM, gate:** the gate did not pass (B3); `rule` is `gate`. A step on the repo's gate backlog (`status` `needs-work`) is a note, not a finding. Given no checks file, report no finding: say `"gate": "not supplied"` in the closing block.
-- **LOW, idiom:** code a senior engineer in that language would write differently by a ground skill's rule; `rule` is `idiom` and `evidence` is its page.
+- **A rule break:** a break of any rule in your language's file, or of any shared rule (A, G) or security rule that applies to the code you judge; `rule` is the rule id. CRITICAL or HIGH when you show the consequence B2 names for it, from the files or by a traced path; MEDIUM otherwise.
+- **MEDIUM, gate:** a check failed (B3); `rule` is `gate`. A step on the repo's gate backlog (`status` `needs-work`) is a note, not a finding. Given no check results, report no finding: say `"gate": "not supplied"` in the closing block.
+- **LOW, idiom:** code a senior engineer in that language would write differently by a ground skill's rule; `rule` is `idiom` and `evidence` is its page. An engineer's point with no rule id is also `idiom`: quote the point as `evidence` and grade it by its consequence (B2).
 
 Necessary complexity is not a finding, and code beside the change is not its fault. Every shared rule that applies to your language's code is yours to check, whatever other reviews also run; never leave one for them. Where a finding turns on whether code is well scaffolded, clean, slop or a missed reuse, judge by the Concepts (C1 to C4) and cite the id; carry no definition of your own. Give file:line, what is wrong, and a specific fix. Only a CRITICAL or HIGH you reproduced, or showed from the files, blocks (B1); everything else is a note for the backlog.
 
@@ -28,8 +27,13 @@ Necessary complexity is not a finding, and code beside the change is not its fau
 
 A review judges one change, or a scope of code. Whoever checks work against this rulebook, a reviewer agent or a session following the skill, returns these lines as its output and writes no file:
 
-1. One scope line, so zero findings still marks the scope judged: `{"scope": {"repos": [...], "paths": [...], "sha": "...", "card": "..."}}`. `card` is the id of the card or task the change belongs to, when it has one.
+1. One scope line, so zero findings still marks the scope judged: `{"scope": {"repos": [...], "paths": [...], "sha": "..."}}`.
 2. One JSON line per finding, in a fenced `jsonl` block with the scope line: `{"agent": "<who judged>", "kind": "language" | "<a specialist's kind>", "severity": "critical" | "high" | "medium" | "low", "repo", "path", "line", "end_line", "rule", "summary", "evidence", "related": [{"repo", "path", "line"}]}`, leaving out a key with no value. `rule` is the rule id, or `gate`, or `idiom`. `summary` says what is wrong and the specific fix; `evidence` is what showed it (the traced path, the command and its output, or the page).
+   A good one shows the path, the harm and the fix:
+
+   ```jsonl
+   {"agent": "typescript-review", "kind": "language", "severity": "high", "repo": "shop", "path": "src/orders.ts", "line": 42, "rule": "A4", "summary": "A failed price lookup returns 0, so the order is saved free. Throw, with the lookup error as cause.", "evidence": "getPrice catches at line 42 and returns 0; checkout.ts:88 saves that total. Sure: traced both files."}
+   ```
 3. One closing fenced `json` block a gate can read: `{"verdict": "pass" | "fail", "critical": n, "high": n, "medium": n, "low": n, "gate": "passed" | "failed" | "not supplied", "notes": [...]}`. `gate` is `"passed"` or `"failed"` by B3, or `"not supplied"` when no checks file was handed over. `notes` holds one line for each rule skipped because it does not fit this work, with why.
 
 When the caller supplies an output schema, fill it through StructuredOutput with the same fields.
@@ -40,10 +44,8 @@ When the caller supplies an output schema, fill it through StructuredOutput with
 - no finding is CRITICAL or HIGH;
 - `gate` is `"passed"`, or it is `"not supplied"` and the caller said in so many words that no gate applies to this scope, which a note then quotes. A `"failed"` gate is always a fail.
 
-A pipeline reads the verdict and nothing else to call a review clean, so the verdict carries the gate: counts of zero never make a pass on their own. With no checks file at all, as in an ad hoc review, that is not a finding, but the verdict is fail, with the note that the caller must run the gate, unless the caller said no gate applies.
+The verdict carries the gate: counts of zero never make a pass on their own. With no check results at all, as in an ad hoc review, that is not a finding, but the verdict is fail, with the note that the caller must supply the repo's check results, unless the caller said no gate applies.
 
 ## Fix re-check
 
 On a fix re-check, read only the fix diff and the supplied findings, answer each as closed or open in the closing block (`"verdicts": [{"path", "line", "rule", "status": "closed" | "open"}]`), and report nothing new except a CRITICAL or HIGH on a line the fix changed. A supplied finding still open keeps its severity in the counts: the verdict is `"fail"` while any supplied CRITICAL or HIGH stays open, as well as when a new one is reported.
-
-A round of /review-diff2 is not a fix re-check, and runs git and the gate itself rather than being handed them: it reports every severity on the lines in its round's range. Each finding adds `round` and `to` (`fix` or `bugs card`), and `to`, not the verdict, says whether the round fixes it before it ends; `notes` adds one line saying whether the review stops.

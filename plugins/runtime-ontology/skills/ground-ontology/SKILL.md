@@ -13,15 +13,14 @@ Load /runtime-agentic-controls with it: its step 4 is the controls check.
 - `references/shapes.md`: each record's shape.
 - `references/checks.md`: what checks prove.
 - `references/sources.md`: the sources, quoted.
-- `references/migration.md`: older shapes.
 
 ## Check
 
 - Exists check: `node ${CLAUDE_SKILL_DIR}/scripts/check.mjs <ontology folder>`
-- Drift check: `node ${CLAUDE_SKILL_DIR}/scripts/check.mjs <ontology folder> --diff -`, fed a diff, in the forms `references/checks.md#keep-it-current` gives: uncommitted, CI and a phase.
+- Drift check: `node ${CLAUDE_SKILL_DIR}/scripts/check.mjs <ontology folder> --diff -`, fed a diff, in the forms `references/checks.md#keep-it-current` gives: uncommitted and CI.
 
-Before a review, the caller (harden, for a phase) runs exists, controls (/runtime-agentic-controls step 4) and drift on each head as `checks.md#keep-it-current` and `#older-findings` say, handing each result and head sha to `ontology-review`.
+Before ontology-review, the caller runs exists, controls (/runtime-agentic-controls step 4) and drift on each head as `checks.md#keep-it-current` and `#older-findings` say, handing each result and head sha to it.
 
 ## Start
 
-Hand the work to `ontology-engineer`, naming the homes it may touch, the landing branch, the change's author and description under a method, the method's token and, where the checks are missing, the CI file to install them in, and its cap: one card, about 60 minutes, then it returns with each check's command, output, base sha and uncommitted diff; it starts from `assets/starter/ontology.json`. When every check passes as `checks.md` says, the caller commits its diff with the returned description, reruns the three checks on the commit it makes, and lands it by /runtime-prototype-build steps 5 to 7. `ontology-review` judges the work once per phase.
+Hand the work to `ontology-engineer`, naming the homes it may touch, the landing branch, the checks above, the change's author and description and, where the checks are missing, the CI file to install them in; a new ontology starts from `assets/starter/ontology.json`, any other from the one the repo has. It commits its work and returns the commit. Rerun exists, controls and drift on that commit, as `checks.md` says, and send any failure back to it. `ontology-review` judges the work: its findings go back to `ontology-engineer`, and the caller lands a passing commit the way the repo lands changes. After three returns, stop and tell the person who asked what still fails.

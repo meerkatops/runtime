@@ -8,7 +8,6 @@ import { afterEach, expect, test } from "vitest";
 const CHECK = join(import.meta.dirname, "check-tokens.mjs");
 const madeFolders: string[] = [];
 
-/** Runs the check on a new folder holding `files`, and returns its exit code and findings. */
 function check(files: Readonly<Record<string, string>>): { exitCode: number | null; findings: string[] } {
   const root = mkdtempSync(join(tmpdir(), "check-tokens-"));
   madeFolders.push(root);

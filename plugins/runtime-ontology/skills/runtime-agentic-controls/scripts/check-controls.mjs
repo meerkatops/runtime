@@ -1,58 +1,52 @@
 #!/usr/bin/env node
 // @ts-check
-// Checks a repository's controls with Node alone: every data-agentic-control-id its source carries is in its
-// control-registry.json, every registered screen control is in its source, and every entry names an object type and
-// an action on it that its ontology.json declares, reading and writing declared ObjectType.field names, and every api
-// control's route is a string literal in its source.
-//
-//   node check-controls.mjs <repository folder> [--ontology <ontology.json>] [--registry <control-registry.json>] [--strict]
-//
-// The ontology defaults to <folder>/ontology.json; the registry to the one the ontology's controls.registry names,
-// else <folder>/control-registry.json; the source to the ontology's codeRoot and roots, else the folder.
-// Prints one JSON line per finding, then a summary line. Exits 0 when they agree, 1 on any finding, 2 when an input
-// cannot be read. The control reading is ground-ontology's, so both checks hold a control to the same rules. The
-// summary's checked line counts the screen controls each credit reached, apart: literal, byFamily, byPattern,
-// byPassedProp and none. --strict also refuses a control that only a pattern credits.
-import { dirname, resolve } from "node:path";
+// The control reading is ground-ontology's, so both checks hold a control to the same rules.
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 import {
-  CONTROL_ATTRIBUTE, Code, InputError, SCHEMA_FILE, checkFamilies, checkRegistry, checkRoutes, checkScreens, isRecord, ontologyView, readJson, readRegistry, realOrThrow, sourceIds, text,
+  CONTROL_ATTRIBUTE, Code, InputError, SCHEMA_FILE, boundTo, checkFamilies, checkRegistry, checkRoutes, checkScreens, isRecord, splitNewRules, touchedSince, ontologyView, readJson, readRegistry, realOrThrow, sourceIds, text, ONTOLOGY_LISTS, REGISTRY_LISTS, withParts,
 } from "../../ground-ontology/scripts/index.mjs";
 
 /** @typedef {{ rule: string, at: string, message: string }} Finding */
-/** @typedef {{ folder: string, ontology?: string, registry?: string, strict?: boolean }} Options */
+/** @typedef {{ folder: string, ontology?: string, registry?: string, strict?: boolean, base?: string, allowOutside?: boolean }} Options */
 
 /**
- * Checks one repository's controls.
  * @param {Options} options
- * @returns {{ findings: Finding[], checked: { controls: number, onScreens: number, literal: number, byFamily: number, byPattern: number, byPassedProp: number, none: number } }}
+ * @returns {{ findings: Finding[], warnings: Finding[], checked: { controls: number, onScreens: number, literal: number, byFamily: number, byPattern: number, byPassedProp: number, none: number } }}
  */
 export function checkControls(options) {
   const schema = readJson(SCHEMA_FILE);
   if (!isRecord(schema) || !isRecord(schema.$defs)) throw new InputError(`${SCHEMA_FILE} has no $defs`);
   const ontologyFile = realOrThrow(options.ontology ?? resolve(options.folder, "ontology.json"), "ontology");
-  const onto = readJson(ontologyFile);
-  if (!isRecord(onto)) throw new InputError(`${ontologyFile} is not an object`);
   const base = dirname(ontologyFile);
+  const ontoParts = withParts(readJson(ontologyFile), { folder: base, rootName: basename(ontologyFile), partName: "ontology.part.json", lists: ONTOLOGY_LISTS, read: readJson });
+  const onto = ontoParts.whole;
+  if (!isRecord(onto)) throw new InputError(`${ontologyFile} is not an object`);
   const settings = isRecord(onto.controls) ? onto.controls : {};
   const named = text(settings, "registry");
-  const registryFile = realOrThrow(options.registry ?? (named === "" ? resolve(options.folder, "control-registry.json") : resolve(base, named)), "registry");
+  const inside = boundTo(options.folder, options.allowOutside);
+  // A registry the caller named is the caller's to choose; one ontology.json names is not.
+  const registryFile = options.registry === undefined ? inside(named === "" ? resolve(options.folder, "control-registry.json") : resolve(base, named), "registry") : realOrThrow(options.registry, "registry");
   const roots = isRecord(onto.roots) ? onto.roots : {};
   const code = new Code(
-    realOrThrow(text(onto, "codeRoot") === "" ? options.folder : resolve(base, text(onto, "codeRoot")), "source"),
-    new Map(Object.entries(roots).map(([name, path]) => [name, realOrThrow(resolve(base, typeof path === "string" ? path : ""), `root ${name}`)])),
+    text(onto, "codeRoot") === "" ? realOrThrow(options.folder, "source") : inside(resolve(base, text(onto, "codeRoot")), "codeRoot"),
+    new Map(Object.entries(roots).map(([name, path]) => [name, inside(resolve(base, typeof path === "string" ? path : ""), `root ${name}`)])),
   );
   /** @type {Finding[]} */
-  const findings = [];
-  const registry = readRegistry(registryFile, schema.$defs, findings);
-  if (registry === null) return { findings, checked: { controls: 0, onScreens: 0, literal: 0, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 } };
+  const findings = [...ontoParts.findings];
+  const regParts = withParts(readJson(registryFile), { folder: dirname(registryFile), rootName: basename(registryFile), partName: "control-registry.part.json", lists: REGISTRY_LISTS, read: readJson });
+  findings.push(...regParts.findings);
+  const registry = readRegistry(registryFile, schema.$defs, findings, regParts.whole);
+  if (registry === null) return { findings, warnings: [], checked: { controls: 0, onScreens: 0, literal: 0, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 } };
   const { controls, carriers, families } = registry;
   checkRegistry(controls, ontologyView(onto), findings);
-  const skip = new Set([ontologyFile, registryFile]);
+  const skip = new Set([ontologyFile, registryFile, ...[...ontoParts.files, ...regParts.files].map((f) => realpathSync(f))]);
   checkRoutes(controls, code, skip, findings);
   const onScreens = sourceIds(code, CONTROL_ATTRIBUTE, skip, carriers);
   const credit = checkScreens(controls, onScreens, CONTROL_ATTRIBUTE, findings, { strict: options.strict === true, families: checkFamilies(controls, families, onScreens, code, findings) });
-  return { findings, checked: { controls: controls.length, onScreens: onScreens.ids.size, ...credit } };
+  const split = splitNewRules(findings, options.base === undefined ? null : touchedSince(options.base, options.folder, ontologyFile, registryFile));
+  return { findings: split.failing, warnings: split.warnings, checked: { controls: controls.length, onScreens: onScreens.ids.size, ...credit } };
 }
 
 /** @param {string[]} argv @returns {Options} */
@@ -63,26 +57,28 @@ function parseArgs(argv) {
     const arg = argv[i] ?? "";
     if (arg === "--strict") {
       opts.strict = true;
-    } else if (arg === "--ontology" || arg === "--registry") {
+    } else if (arg === "--allow-outside") {
+      opts.allowOutside = true;
+    } else if (arg === "--ontology" || arg === "--registry" || arg === "--base") {
       const value = argv[++i];
       if (value === undefined) throw new InputError(`${arg} needs a value`);
-      opts[arg === "--ontology" ? "ontology" : "registry"] = value;
+      opts[arg === "--ontology" ? "ontology" : arg === "--registry" ? "registry" : "base"] = value;
     } else if (!arg.startsWith("--") && opts.folder === "") {
       opts.folder = arg;
     } else {
       throw new InputError(`unknown argument: ${arg}`);
     }
   }
-  if (opts.folder === "") throw new InputError("usage: check-controls.mjs <repository folder> [--ontology <file>] [--registry <file>] [--strict]");
+  if (opts.folder === "") throw new InputError("usage: check-controls.mjs <repository folder> [--ontology <file>] [--registry <file>] [--strict] [--base <git ref>] [--allow-outside]");
   return opts;
 }
 
 /** @param {string[]} argv @returns {number} the exit code */
 function main(argv) {
   try {
-    const { findings, checked } = checkControls(parseArgs(argv));
-    for (const finding of findings) process.stdout.write(`${JSON.stringify(finding)}\n`);
-    process.stdout.write(`${JSON.stringify({ ok: findings.length === 0, findings: findings.length, checked })}\n`);
+    const { findings, warnings, checked } = checkControls(parseArgs(argv));
+    for (const finding of [...findings, ...warnings]) process.stdout.write(`${JSON.stringify(finding)}\n`);
+    process.stdout.write(`${JSON.stringify({ ok: findings.length === 0, findings: findings.length, warnings: warnings.length, checked })}\n`);
     return findings.length === 0 ? 0 : 1;
   } catch (err) {
     if (!(err instanceof InputError)) throw err;
@@ -92,4 +88,4 @@ function main(argv) {
   }
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+if ((() => { try { return realpathSync(process.argv[1] ?? "") === fileURLToPath(import.meta.url); } catch { return false; } })()) process.exitCode = main(process.argv.slice(2));

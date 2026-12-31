@@ -10,7 +10,6 @@ import { Notice } from "../components/notice";
 import { NoticeForm } from "../components/notice-form";
 import { changeNotice } from "./actions";
 
-// A Server Component: it renders on the server and ships no JavaScript of its own.
 export default function HomePage(): ReactNode {
   return (
     <Container component="main" maxWidth="sm" sx={{ py: 5 }}>

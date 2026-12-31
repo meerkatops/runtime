@@ -1,11 +1,7 @@
 import { isCrashReport, MAX_REPORT_BYTES, toCrashRecord } from "../../../lib/crash-record";
 import { readAppVersion, writeCrashRecord } from "../../../lib/write-crash-record";
 
-/**
- * True when the browser says the post comes from this app's own pages. Next.js makes this check for a
- * Server Function; a Route Handler makes it itself. `Sec-Fetch-Site` decides where the browser sends
- * it; elsewhere `Origin` must name this host. A post that carries neither is refused.
- */
+/** Next.js checks the origin of a Server Function's caller but not of a Route Handler's. */
 function isSameOrigin(request: Request): boolean {
   const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite !== null) return fetchSite === "same-origin";
@@ -14,7 +10,7 @@ function isSameOrigin(request: Request): boolean {
   return origin !== null && host !== null && URL.canParse(origin) && new URL(origin).host === host;
 }
 
-/** Reads the body up to the cap; null when it is larger. The cap is checked before each chunk is kept. */
+/** The cap is checked before each chunk is kept, so a larger body is never held. */
 async function readCappedText(request: Request, maxBytes: number): Promise<string | null> {
   if (request.body === null) return "";
   const decoder = new TextDecoder();
@@ -38,9 +34,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-// Receives a crash report from the browser and writes the crash record. The body is not ours: a post
-// from another site is refused, the body is capped before it is read, and its shape is checked
-// before it is used.
+// Anyone can post here, so check the origin, size and shape before using the body.
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return new Response(null, { status: 403 });
   const text = await readCappedText(request, MAX_REPORT_BYTES);

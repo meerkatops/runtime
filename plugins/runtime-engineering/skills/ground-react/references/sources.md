@@ -10,3 +10,9 @@
 - Testing Library guiding principles: https://testing-library.com/docs/guiding-principles/
 - Testing Library query priority: https://testing-library.com/docs/queries/about/#priority
 - web.dev Core Web Vitals: https://web.dev/articles/vitals
+- React Compiler: https://react.dev/learn/react-compiler
+- eslint-plugin-react-hooks: https://react.dev/reference/eslint-plugin-react-hooks
+- useContext, optimizing re-renders when passing objects and functions: https://react.dev/reference/react/useContext
+- TanStack Query caching: https://tanstack.com/query/latest/docs/framework/react/guides/caching
+- TanStack Query useQuery (`staleTime`, `refetchInterval`): https://tanstack.com/query/latest/docs/framework/react/reference/useQuery
+- MUI Skeleton (animation off): https://mui.com/material-ui/react-skeleton/

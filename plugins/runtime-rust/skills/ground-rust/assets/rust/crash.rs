@@ -1,10 +1,5 @@
-//! The crash record (runtime-coding-rulebook A6): what a panic leaves behind, installed as `main`'s first statement, before
-//! argument parsing and any logger. One JSON object per crash at `~/.<bin>/crashes/<time>-<pid>.json`, mode 0600 in a
-//! 0700 folder, the last 50 kept; stderr keeps the default message through the previous hook. Nothing else sets a
-//! panic hook. The context (verb, redacted args, session) lives in a `OnceLock`: `main` installs the hook first with
-//! only the crashes folder known, then `set_context` once argument parsing has found the verb; a crash before that
-//! records an empty verb. Under `panic = "abort"` the hook is the last code that runs: no Drop follows, and nothing
-//! here may panic.
+//! The crash record: one JSON object per crash at `~/.<bin>/crashes/<time>-<pid>.json`, mode 0600 in a
+//! 0700 folder, the last 50 kept. Install the hook as `main`'s first statement; never panic here, because `panic = "abort"` makes the hook the last code to run.
 
 use std::backtrace::Backtrace;
 use std::fmt::Write as _;
@@ -30,8 +25,7 @@ pub struct CrashContext {
     pub session: Option<String>,
 }
 
-/// Installs the panic hook; `main` calls it first, before anything that can panic. The previous hook (the default)
-/// still runs, so stderr keeps its message.
+/// Installs the panic hook. The previous hook still runs, so stderr keeps its message.
 pub fn install_crash_hook(crashes_dir: PathBuf) {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -40,8 +34,7 @@ pub fn install_crash_hook(crashes_dir: PathBuf) {
     }));
 }
 
-/// Gives the hook the verb, args and session once parsing has them. The first call wins; a later one is ignored,
-/// so this never panics and never races the hook.
+/// Gives the hook the verb, args and session once parsing has them. The first call wins; a later one is ignored.
 pub fn set_context(context: CrashContext) {
     let _ = CONTEXT.set(context);
 }
@@ -193,9 +186,7 @@ fn quoted(out: &mut String, value: &str) {
 
 #[cfg(test)]
 mod tests {
-    //! The record is one JSON object with every field runtime-coding-rulebook A6 names. This module only proves the escaping; the repo
-    //! writes the integration test that proves the record under the release profile's `panic = "abort"`, by
-    //! running the built binary with a verb that panics on purpose and reading the newest record.
+    //! Proves the escaping only; test the record itself by running the release binary with a verb that panics.
     use super::quoted;
 
     #[test]

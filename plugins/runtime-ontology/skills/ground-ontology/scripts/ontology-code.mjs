@@ -1,16 +1,13 @@
 // @ts-check
-// The product's code as the ontology points into it: bounded reads under its roots, homes resolved (path#symbol,
-// root:path#symbol, path:line and root:path:line), and the block a home line opens.
-import { closeSync, openSync, readdirSync, readSync, realpathSync, statSync } from "node:fs";
+// A home is path#symbol, root:path#symbol, path:line or root:path:line.
+import { realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { blankComments, commentKind } from "./ontology-comments.mjs";
+import { codeFiles } from "./ontology-files.mjs";
 import { InputError, isRecord, readCapped } from "./ontology-input.mjs";
 import { findSqlDefinition, isSqlFile, sqlBlock, sqlDefinition } from "./ontology-sql.mjs";
 
-const MAX_SCANNED_FILES = 20000;
 const MAX_BLOCK_LINES = 2000;
-// docs holds mockups and design artifacts whose control ids are drawings, not screens.
-const SKIPPED_FOLDERS = new Set(["node_modules", "target", "dist", "build", "vendor", "docs"]);
 
 /** @typedef {import("./ontology-input.mjs").Finding} Finding */
 /** @typedef {{ file: string, line: number, named: boolean }} Home named: the line names the symbol it was asked for */
@@ -44,10 +41,7 @@ export function findSymbol(lines, symbol, sql = false) {
 
 const DEFINITION = new RegExp(`(?:^|[^\\w$])${DEFINING_WORDS}\\s+\\*?\\s*([A-Za-z_$][\\w$]*)`);
 
-/**
- * The symbol a line sits in: the nearest definition at or above it.
- * @param {string[]} lines @param {number} line 1-based @returns {string} "" when no definition is above it
- */
+/** @param {string[]} lines @param {number} line 1-based @returns {string} "" when no definition is above it */
 export function enclosingSymbol(lines, line) {
   for (let i = Math.min(line, lines.length) - 1; i >= 0; i--) {
     const created = sqlDefinition(lines[i] ?? "");
@@ -59,7 +53,7 @@ export function enclosingSymbol(lines, line) {
 }
 
 /**
- * A place as a person finds it: path#symbol, with the line only as a hint.
+ * Code moves, so the line is only a hint beside path#symbol.
  * @param {string} shown the path as shown @param {string[]} lines the file's lines @param {number} line 1-based @param {string} [symbol] the symbol, when known
  * @returns {string}
  */
@@ -67,22 +61,8 @@ export function placeOf(shown, lines, line, symbol = enclosingSymbol(lines, line
   return `${shown}${symbol === "" ? "" : `#${symbol}`} (line ${line})`;
 }
 
-/** @param {string} file @returns {boolean} */
-function looksBinary(file) {
-  const fd = openSync(file, "r");
-  try {
-    const head = Buffer.alloc(8000);
-    const read = readSync(fd, head, 0, head.length, 0);
-    return head.subarray(0, read).includes(0);
-  } finally {
-    closeSync(fd);
-  }
-}
-
 /**
- * True when a `{` follows a closing parenthesis before any `;`: the parentheses were a visibility (`pub(crate)`) or a
- * signature (`useThing(a, b)`), and the body is the brace block after them. A tuple struct or a type alias ends at
- * the `;`; a line ending in `:` is Python, whose block is its indented lines.
+ * A visibility such as `pub(crate)` and a signature close their parentheses before the block's own brace.
  * @param {string[]} lines @param {number} index 0-based line holding the parenthesis @param {number} column after it
  * @returns {boolean}
  */
@@ -95,10 +75,7 @@ function bodyFollows(lines, index, column) {
 }
 
 /**
- * The block a definition line opens: from the first bracket on or after the line to its match, counting braces and
- * parentheses together, and carrying on past parentheses that a body follows (`pub(crate) struct X {`, a function's
- * parameters); with no bracket within three lines, the lines indented under it (a Python class). A SQL create statement
- * runs to its closing semicolon.
+ * With no bracket within three lines, the block is the indented lines, as in a Python class.
  * @param {string[]} lines @param {number} line 1-based @returns {Block}
  */
 export function blockAt(lines, line) {
@@ -132,7 +109,6 @@ export function blockAt(lines, line) {
   return { first: line, last: end };
 }
 
-/** Reads the code roots' files once each, bounded, and answers questions about their lines. */
 export class Code {
   /**
    * @param {string} root an absolute, real path: the code root
@@ -219,27 +195,13 @@ export class Code {
     return found;
   }
 
-  /** @returns {string[]} every text file under the code root and the named roots, skipping hidden, dependency and build folders */
+  /** @returns {string[]} every text file under the code root and the named roots, skipping hidden, dependency, build and document folders */
   files() {
-    /** @type {Set<string>} */
-    const out = new Set();
-    const walk = (/** @type {string} */ dir) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name.startsWith(".")) continue;
-        const full = join(dir, entry.name);
-        if (entry.isDirectory() && !SKIPPED_FOLDERS.has(entry.name)) walk(full);
-        else if (entry.isFile()) {
-          if (out.size >= MAX_SCANNED_FILES) throw new InputError(`${this.root} holds over ${MAX_SCANNED_FILES} files to scan`);
-          out.add(full);
-        }
-      }
-    };
-    for (const dir of [this.root, ...this.roots.values()]) walk(dir);
-    return [...out].filter((file) => !looksBinary(file));
+    return codeFiles([this.root, ...this.roots.values()], this.root);
   }
 
   /**
-   * Resolves a home, reporting each way it fails. A path#symbol home is found by its symbol wherever it now stands.
+   * A path#symbol home is found by its symbol wherever it now stands.
    * @param {string} home @param {string} symbol the name a path:line home's line must hold; "" for none
    * @param {string} label @param {string} at @param {Finding[]} out
    * @returns {Home | null} the home when its file exists and its line is in range or its symbol is found
@@ -285,8 +247,6 @@ export class Code {
   }
 
   /**
-   * Finds a path#symbol home's symbol in its file, recording the line it is at; when the file lacks it, names where
-   * the code roots hold it now.
    * @param {string} home @param {string} symbol @param {string} full @param {string[]} lines
    * @param {string} label @param {string} at @param {Finding[]} out @returns {Home | null}
    */

@@ -1,11 +1,15 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { edit, withCopy } from "../../ground-ontology/scripts/test-copy.mjs";
 import { checkControls } from "./check-controls.mjs";
+
+/** @param {{ findings: any[], warnings: any[] }} r */
+const allOf = (r) => [...r.findings, ...r.warnings];
 
 const SCRIPT = join(import.meta.dirname, "check-controls.mjs");
 const EXAMPLE = join(import.meta.dirname, "..", "..", "ground-ontology", "assets", "example");
@@ -14,7 +18,7 @@ const FIXTURE = join(import.meta.dirname, "..", "assets", "fixture-unregistered"
 test("ground-ontology's example passes, from the command line", () => {
   const run = spawnSync(process.execPath, [SCRIPT, EXAMPLE], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.deepEqual(JSON.parse(run.stdout.trim()), { ok: true, findings: 0, checked: { controls: 3, onScreens: 3, literal: 3, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 } });
+  assert.deepEqual(JSON.parse(run.stdout.trim()), { ok: true, findings: 0, warnings: 0, checked: { controls: 3, onScreens: 3, literal: 3, byFamily: 0, byPattern: 0, byPassedProp: 0, none: 0 } });
 });
 
 test("fixture-unregistered fails, naming the screen control the registry lacks", () => {
@@ -28,11 +32,11 @@ test("an api or tool control for a person-only action fails, and its screen cont
   withCopy(FIXTURE, (dir) => {
     const rule = '"rules": [{ "id": "person-only", "kind": "precondition", "says": "Only the signed-in person runs this, never an agent: it spends money." }], ';
     edit(join(dir, "ontology.json"), '{ "id": "renameNote", "object": "Note", ', '{ "id": "renameNote", "object": "Note", ' + rule);
-    assert.deepEqual(checkControls({ folder: dir }).findings.filter((f) => f.rule === "person-only"), []);
+    assert.deepEqual(allOf(checkControls({ folder: dir })).filter((f) => f.rule === "person-only"), []);
     const registry = join(dir, "control-registry.json");
     const entry = JSON.parse(readFileSync(registry, "utf8")).controls.find((c) => c.id === "note-rename");
     edit(registry, '"controls": [', '"controls": [' + JSON.stringify({ ...entry, id: "note-rename-tool", kind: "tool", surface: "rename_note" }) + ",");
-    const findings = checkControls({ folder: dir }).findings;
+    const findings = allOf(checkControls({ folder: dir }));
     assert.deepEqual(findings.filter((f) => f.rule === "person-only").map((f) => f.message), ["control note-rename-tool is a tool control for renameNote, which is person-only: an agent surface must leave it out (rule 15)"]);
     assert.deepEqual(findings.filter((f) => f.rule === "inputs"), [], "a person-only action is not told to add inputs");
   });
@@ -93,7 +97,7 @@ test("an input that cannot be read exits 2", () => {
   assert.equal(run.status, 2, run.stdout + run.stderr);
 });
 
-/** A fixture copy whose screen carries the given line in place of both buttons; the line names note-rename. */
+/** Both buttons go, so only the given line can credit note-rename. */
 function withScreen(line, body) {
   withCopy(FIXTURE, (dir) => {
     const screens = join(dir, "src", "screens.tsx");
@@ -204,11 +208,9 @@ test("a registered id that only a template pattern matches is on a screen, and a
   });
 });
 
-/** One registry entry of the fixture's object and action. */
 const entry = (id, extra = {}) => ({ id, kind: "screen", label: "Entry", surface: "/", object: "Note", action: "renameNote", reads: ["Note.id"], writes: ["Note.title"], ...extra });
 
 /**
- * A fixture copy with exactly the given registry and source files, so a test states the whole product it checks.
  * @param {{ controls: object[], carriers?: object[], families?: object[], files: Record<string, string> }} product
  * @param {(dir: string) => void} body
  */
@@ -281,7 +283,7 @@ test("a carrier call's literal at the declared argument is an id held both ways,
   });
 });
 
-/** A product with the family `cell`: template `${group}-${field}` (too wide on its own), set at src/cells.tsx, built from src/fields.ts. */
+/** The template is too wide on its own, so only the family can credit these controls. */
 const FAMILY = {
   controls: [entry("mid-name", { family: "cell" }), entry("mid-age", { family: "cell" })],
   families: [{ id: "cell", template: "${group}-${field}", home: "src/cells.tsx#Cell", from: "src/fields.ts#FIELDS" }],
@@ -421,7 +423,7 @@ test("a tool control whose action declares no inputs fails; with closed inputs i
   withCopy(FIXTURE, (dir) => {
     const registry = join(dir, "control-registry.json");
     edit(registry, '"controls": [', '"controls": [{ "id": "note-rename-tool", "kind": "tool", "label": "Rename", "surface": "rename_note", "object": "Note", "action": "renameNote" },');
-    const inputs = () => checkControls({ folder: dir }).findings.filter((f) => f.rule === "inputs").map((f) => f.message);
+    const inputs = () => allOf(checkControls({ folder: dir })).filter((f) => f.rule === "inputs").map((f) => f.message);
     assert.deepEqual(inputs(), ["control note-rename-tool is a tool control for renameNote, which declares no inputs: give the action its inputs in ontology.json, the one home of its arguments (rule 4)"]);
     edit(join(dir, "ontology.json"), '{ "id": "renameNote", "object": "Note", ', '{ "id": "renameNote", "object": "Note", "inputs": { "type": "object", "additionalProperties": false, "properties": { "title": { "type": "string" } } }, ');
     assert.deepEqual(inputs(), []);
@@ -431,7 +433,7 @@ test("a tool control whose action declares no inputs fails; with closed inputs i
 test("a control's reads that differ from its action's fail, naming the control, the side and the difference", () => {
   withCopy(FIXTURE, (dir) => {
     edit(join(dir, "control-registry.json"), '"reads": ["Note.id"], "writes": ["Note.title"]', '"reads": ["Note.id", "Note.pinned"], "writes": ["Note.title"]');
-    assert.deepEqual(checkControls({ folder: dir }).findings.filter((f) => f.rule === "copy").map((f) => f.message), [
+    assert.deepEqual(allOf(checkControls({ folder: dir })).filter((f) => f.rule === "copy").map((f) => f.message), [
       "control note-rename's reads differ from its action renameNote's: it adds Note.pinned; leave reads out and a reader takes them from the action (rule 4)",
     ]);
   });
@@ -441,9 +443,50 @@ test("an api control's route is held to a string literal in the source", () => {
   withCopy(FIXTURE, (dir) => {
     edit(join(dir, "ontology.json"), '{ "id": "pinNote", "object": "Note", ', '{ "id": "pinNote", "object": "Note", "inputs": { "type": "object", "additionalProperties": false }, ');
     edit(join(dir, "control-registry.json"), '"controls": [', '"controls": [{ "id": "note-pin-api", "kind": "api", "label": "Pin", "surface": "POST /api/notes/pin", "object": "Note", "action": "pinNote" },');
-    const routes = () => checkControls({ folder: dir }).findings.filter((f) => f.message.startsWith("api control")).map((f) => f.message);
+    const routes = () => allOf(checkControls({ folder: dir })).filter((f) => f.message.startsWith("api control")).map((f) => f.message);
     assert.deepEqual(routes(), [`api control note-pin-api's route /api/notes/pin is in no code file: no string literal "/api/notes/pin" under the code root`]);
     writeFileSync(join(dir, "src", "routes.ts"), "export const PIN = '/api/notes/pin';\n");
     assert.deepEqual(routes(), []);
   });
+});
+
+test("a new rule warns on a control that was there before and fails on one the change adds, against --base", () => {
+  withCopy(EXAMPLE, (dir) => {
+    const registry = join(dir, "control-registry.json");
+    const entry = JSON.parse(readFileSync(registry, "utf8")).controls.find((c) => (c.kind ?? "screen") === "screen");
+    edit(registry, '"controls": [', '"controls": [' + JSON.stringify({ ...entry, id: "note-rename-old", kind: "tool", surface: "rename_old" }) + ",");
+    const git = (/** @type {string[]} */ ...args) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], { cwd: dir, encoding: "utf8" });
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "base");
+    edit(registry, '"controls": [', '"controls": [' + JSON.stringify({ ...entry, id: "note-rename-new", kind: "tool", surface: "rename_new" }) + ",");
+    const inputs = (/** @type {any[]} */ list) => list.filter((f) => f.rule === "inputs").map((f) => f.control);
+    const withBase = checkControls({ folder: dir, base: "HEAD" });
+    assert.deepEqual(inputs(withBase.findings), ["note-rename-new"]);
+    assert.deepEqual(inputs(withBase.warnings), ["note-rename-old"]);
+    const noBase = checkControls({ folder: dir });
+    assert.deepEqual([inputs(noBase.findings), inputs(noBase.warnings).sort()], [[], ["note-rename-new", "note-rename-old"]]);
+    const run = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
+    assert.equal(run.status, 0, "with no --base the new rules only warn");
+    assert.equal(spawnSync(process.execPath, [SCRIPT, dir, "--base", "HEAD"], { encoding: "utf8" }).status, 1);
+    assert.equal(spawnSync(process.execPath, [SCRIPT, dir, "--base", "no-such-ref"], { encoding: "utf8" }).status, 2);
+  });
+});
+
+test("a code root or registry outside the repository is refused without --allow-outside", () => {
+  const top = mkdtempSync(join(tmpdir(), "controls-bounds-"));
+  const repo = join(top, "repo");
+  cpSync(EXAMPLE, repo, { recursive: true });
+  cpSync(repo, join(top, "outside"), { recursive: true });
+  spawnSync("git", ["init", "-q", repo]);
+  const file = join(repo, "ontology.json");
+  const onto = readFileSync(file, "utf8");
+  for (const change of [{ codeRoot: "../outside" }, { roots: { far: "../outside" } }, { controls: { registry: "../outside/control-registry.json" } }]) {
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(onto), ...change }));
+    const script = join(import.meta.dirname, "check-controls.mjs");
+    const refused = spawnSync("node", [script, repo], { encoding: "utf8" });
+    assert.equal(refused.status, 2, refused.stdout);
+    assert.match(refused.stderr, /outside the repository.*--allow-outside/);
+    assert.notEqual(spawnSync("node", [script, repo, "--allow-outside"], { encoding: "utf8" }).status, 2);
+  }
 });

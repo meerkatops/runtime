@@ -8,7 +8,7 @@ to the agent as information. It never blocks; the gates are the repo's CI and it
               since the last report; when a Python file was deleted (or renamed away), the type checker also runs
               over the whole project it sat in, since the files that imported it are not in the change
 
-The project is the nearest folder holding pyproject.toml, from the file up to CLAUDE_PROJECT_DIR. Its environment is
+The project is the nearest folder holding pyproject.toml, from the file up to the project root. Its environment is
 .venv/ or venv/ there or at the project root. The type checker is mypy, run with --strict, when the project configures
 it, in any file mypy itself reads from the project folder (https://mypy.readthedocs.io/en/stable/config_file.html):
 mypy.ini, .mypy.ini, pyproject.toml with [tool.mypy], or setup.cfg with [mypy]. Else it is pyright, the rulebook's
@@ -17,7 +17,8 @@ plugins, so it is used only from the project's own environment; ruff and pyright
 A tool that is missing is said once per session, never a silent pass. Tests are not run here: the agent runs them.
 
 Trust and state are hookkit's: only trusted repos are checked, and files whose real path is outside the project are
-ignored. `--agent NAME` keeps a plugin-wide hook to that agent.
+ignored. The project root is the edited file's git work tree, else the cwd's, else CLAUDE_PROJECT_DIR.
+`--agent NAME` keeps a plugin-wide hook to that agent.
 """
 import json
 import os

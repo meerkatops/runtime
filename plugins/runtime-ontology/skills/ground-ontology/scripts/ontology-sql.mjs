@@ -1,7 +1,5 @@
 // @ts-check
-// SQL as a home: a `create table`, `view`, `materialized view`, `function`, `type`, `policy` or `index` statement is a
-// definition whose symbol is its qualified name, its block runs to the closing semicolon (a function to the semicolon
-// after its closing dollar-quote), and a later `alter table ... add column` adds a column to the table it names.
+// A SQL create statement is a definition, and a column added later belongs to the table it names.
 
 const MAX_STATEMENT_LINES = 2000;
 const NAME = String.raw`((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))*)`;
@@ -17,6 +15,15 @@ const NOT_A_COLUMN = new Set(["constraint", "primary", "foreign", "unique", "che
 
 /** @param {string} file @returns {boolean} whether the file holds SQL, by its extension */
 export const isSqlFile = (file) => /\.sql$/i.test(file);
+
+// A Rust comment, raw string, string or character, so a quote inside one opens nothing.
+const RUST_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|\bb?r(#*)"([\s\S]*?)"\1|"((?:\\[\s\S]|[^"\\])*)"|'(?:\\[^'\n]+|[^\\'\n])'/g;
+
+/** @param {string[]} lines a Rust file's @returns {string[]} the lines of its strings alone, each string closed as a statement */
+export function sqlInRust(lines) {
+  const strings = [...lines.join("\n").matchAll(RUST_TOKEN)].map(([, , raw, plain]) => raw ?? plain?.replace(/\\n|\\\n/g, "\n").replace(/\\"/g, '"'));
+  return strings.filter((s) => s !== undefined).join(";\n").split("\n");
+}
 
 /** @param {string} name a possibly quoted, possibly qualified SQL name @returns {string} lower case, unquoted, one dot between parts */
 export const sqlNormal = (name) => name.split(".").map((part) => part.trim().replace(/^"|"$/g, "")).join(".").toLowerCase();
@@ -37,10 +44,7 @@ export function sqlNames(defined, symbol) {
   return defined === wanted || defined.endsWith(`.${wanted}`);
 }
 
-/**
- * The first line that defines the symbol as SQL.
- * @param {string[]} lines @param {string} symbol @returns {number} 1-based, 0 when none does
- */
+/** @param {string[]} lines @param {string} symbol @returns {number} 1-based, 0 when none does */
 export function findSqlDefinition(lines, symbol) {
   return lines.findIndex((l) => {
     const defined = sqlDefinition(l);
@@ -48,14 +52,12 @@ export function findSqlDefinition(lines, symbol) {
   }) + 1;
 }
 
-/**
- * The statement that starts on a line: to its first semicolon outside a string, a comment and a dollar-quote.
- * @param {string[]} lines @param {number} line 1-based @returns {{ first: number, last: number }}
- */
+/** @param {string[]} lines @param {number} line 1-based @returns {{ first: number, last: number }} */
 export function sqlBlock(lines, line) {
   /** @type {string | null} */
   let dollar = null;
   let quoted = false;
+  let commented = 0; // PostgreSQL nests block comments
   const last = Math.min(lines.length, line + MAX_STATEMENT_LINES);
   for (let i = line; i <= last; i++) {
     const text = lines[i - 1] ?? "";
@@ -68,6 +70,14 @@ export function sqlBlock(lines, line) {
         }
       } else if (quoted) {
         if (ch === "'") quoted = false;
+      } else if (ch === "/" && text[c + 1] === "*") {
+        commented++;
+        c++;
+      } else if (commented > 0) {
+        if (ch === "*" && text[c + 1] === "/") {
+          commented--;
+          c++;
+        }
       } else if (ch === "-" && text[c + 1] === "-") {
         break;
       } else if (ch === "'") {
@@ -86,10 +96,7 @@ export function sqlBlock(lines, line) {
   return { first: line, last };
 }
 
-/**
- * A column a line declares inside a create table block.
- * @param {string} line @returns {string | null} the column's lower-case name
- */
+/** @param {string} line @returns {string | null} the column's lower-case name */
 export function sqlColumnOfLine(line) {
   if (sqlDefinition(line) !== null) return null;
   const found = /^\s*("[^"]+"|[A-Za-z_][\w$]*)\s+[A-Za-z]/.exec(line);
@@ -105,10 +112,7 @@ export function sqlColumnOfLine(line) {
  * @property {number} last 1-based, where it ends
  */
 
-/**
- * The columns the `alter table` statements in a file's lines add (or rename to).
- * @param {string[]} lines @returns {AlterOp[]}
- */
+/** @param {string[]} lines @returns {AlterOp[]} */
 export function alterOps(lines) {
   /** @type {AlterOp[]} */
   const ops = [];
@@ -116,7 +120,7 @@ export function alterOps(lines) {
     const table = ALTER_TABLE.exec(lines[i] ?? "")?.[1];
     if (table === undefined) continue;
     const { last } = sqlBlock(lines, i + 1);
-    const statement = lines.slice(i, last).join("\n").replace(/--[^\n]*/g, "");
+    const statement = lines.slice(i, last).join("\n").replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, "");
     const at = { table: sqlNormal(table), line: i + 1, last };
     for (const [, column, name = ""] of statement.matchAll(ADD_COLUMN)) {
       const bare = sqlNormal(name);

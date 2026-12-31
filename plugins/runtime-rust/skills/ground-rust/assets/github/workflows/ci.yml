@@ -1,7 +1,6 @@
 name: ci
 
 on:
-  # The gate a developer machine runs, `ci/check.sh`, on every push to main and every pull request.
   push:
     branches: [main]
   pull_request:
@@ -19,8 +18,7 @@ env:
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 
 jobs:
-  # Each job installs the toolchain rust-toolchain.toml pins. No MSRV job: rust-version is the pin's minor. No
-  # cargo-update build: that canary runs on a developer machine before each release, never per push.
+  # Each job installs the toolchain rust-toolchain.toml pins.
   rust:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -65,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0 # outside: actions/checkout's input; 0 fetches the whole history
+          fetch-depth: 0 # 0 fetches the whole history
           persist-credentials: false
       - name: Install gitleaks, checked against its release checksum
         run: |

@@ -21,4 +21,3 @@ Read each with the Read tool.
 - `${CLAUDE_SKILL_DIR}/references/start.md`: what to read in a project, what it settles first, and the traps.
 - `${CLAUDE_SKILL_DIR}/references/rules.md`: the format, each library, GeoParquet, interchange and security.
 - `${CLAUDE_SKILL_DIR}/references/sources.md`: the pages our claims rest on, by question.
-- `${CLAUDE_SKILL_DIR}/references/freshness.json`: facts to re-check by hand against their pages.

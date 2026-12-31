@@ -6,6 +6,8 @@ The exists check, the drift check, what a pass proves and how to install them. R
 
 A product's ontology exists when `node <ground-ontology>/scripts/check.mjs <folder holding ontology.json>` exits 0. It checks, and names each failure as one JSON line:
 
+A `codeRoot`, root or registry that ontology.json places outside the folder's git repository is refused unless the run passes `--allow-outside`.
+
 1. The ontology names at least one object type, and every record has the schema's shape (`assets/ontology.schema.json`).
 2. Every object type has one owner, a declared one, and one home; every field it declares appears in its own block in its home file (`block`), and an enum's values match the values its home file declares, both ways (`enum`). An enum whose type is imported from another file under the same root is followed there; when its values are written out nowhere the check can read, the enum is listed as unwatched, never read as ok.
 3. Every name a person uses (an id, a symbol or an alias) names one object type, and within a type one field (`alias`); every interface a type implements is declared and the type declares each of its fields (`interface`); every `derivedFrom` names declared fields (`derived`); a field's `pattern` compiles, and its `example`, when both are given, matches it (`format`); an interface named `Sourced` has the field `origin`, an enum of exactly `real` and `synthetic` (`sourced`, rule 17).
@@ -17,7 +19,7 @@ A product's ontology exists when `node <ground-ontology>/scripts/check.mjs <fold
 9. Every `storage` entry names its type's own fields as its `key` and `scope`, a declared link that touches the type as its `parent`, and a `location` no other entry holds (`storage`, `two-owners`).
 10. A SQL file is a home too. A `create` of a table, view, materialized view, function, type, policy or index defines its qualified name (`schema.table`, or the bare name), matched without regard to case, and its block runs to the closing semicolon (a function's, to the semicolon after its closing dollar-quote), so `db/schema.sql#widgets` lands on the create statement and never on a comment that names the table. A table's fields are the create block's columns and every column an `alter table ... add column` in the same root adds. When a product keeps one current-schema file, home the tables there.
 
-`assets/example-broken/` plants one fault for each rule, and its `change.diff` one for each drift rule below; the check names every one.
+`assets/example-broken/` plants one fault for each rule, and its `change.diff` one for each drift rule below; the check names every one. Outside a git repository, check it with `--allow-outside`. Its code root is `assets/example/`, so outside a git repository pass `--allow-outside`.
 
 Exit 0 passes, 1 is a finding, 2 is an input that cannot be read. Candidates and located lines print beside the findings and never fail the check.
 
@@ -29,21 +31,21 @@ Run the check on every change, with the change's diff. It fails when the change 
 - An edit to `ontology.json` in the diff excuses only the object types and actions whose records hold a changed line; the rest of the diff is still checked.
 - `--strict` also fails a screen control that only a template pattern credits (/runtime-agentic-controls).
 - Only source files count as new files: a new script, config or document (`ci/*.sh`, `*.json`, `*.yml`, `*.md`) is never a candidate.
-- No folder named `node_modules`, `target`, `dist`, `build`, `vendor` or `docs` is scanned for screens, moved homes or SQL alters, so a mockup or design artifact under `docs/` is never a screen. These folders hold built output, third-party copies and documents, never a product's own source. The skip fails closed for controls: a registered control whose only screen sits in one of them is reported on no screen.
+- No folder named `node_modules`, `target`, `dist`, `build` or `vendor` is scanned for screens, moved homes or SQL alters, nor a `docs` folder with no `src` folder above it, so a mockup or design artifact under `docs/` or `ui/docs/` is never a screen, while `src/features/docs/` is. These folders hold built output, third-party copies and documents, never a product's own source. The skip fails closed for controls: a registered control whose only screen sits in one of them is reported on no screen.
 
-- Before each commit, from the repository root: `git diff --cached | node <skill>/scripts/check.mjs <ontology folder> --diff -`, in `.git/hooks/pre-commit` or the repository's pre-commit tool.
-- In CI, from the repository root: `git diff <base>...HEAD | node <skill>/scripts/check.mjs <ontology folder> --diff - --settle`.
-- Uncommitted work, as the engineer runs it: `git add -N .`, then `git diff $(git merge-base <landing branch> HEAD) | node <skill>/scripts/check.mjs <ontology folder> --diff - --settle`.
-- A phase, for its review: `git diff <phase's first commit>^ | node <skill>/scripts/check.mjs <ontology folder> --diff - --settle` on the phase head.
-- On a branch that merged its landing branch in, diff from the merge base, `git diff $(git merge-base <landing branch> HEAD)`, so code the merge brought in is never reported as this change's drift.
+- Before each commit, from the repository root: `git diff --text --no-ext-diff --no-textconv --cached | node <skill>/scripts/check.mjs <ontology folder> --diff -`, in `.git/hooks/pre-commit` or the repository's pre-commit tool.
+- In CI, from the repository root: `git diff --text --no-ext-diff --no-textconv <base>...HEAD | node <skill>/scripts/check.mjs <ontology folder> --diff - --settle --base <base>`.
+- Uncommitted work, as the engineer runs it: `git add -N .`, then `git diff --text --no-ext-diff --no-textconv $(git merge-base <landing branch> HEAD) | node <skill>/scripts/check.mjs <ontology folder> --diff - --settle`.
+- A branch, for its review: `git diff --text --no-ext-diff --no-textconv <first commit>^ | node <skill>/scripts/check.mjs <ontology folder> --diff - --settle` on its head.
+- On a branch that merged its landing branch in, diff from the merge base, `git diff --text --no-ext-diff --no-textconv $(git merge-base <landing branch> HEAD)`, so code the merge brought in is never reported as this change's drift.
 - When the repository has its own gate, `sh ci/ontology.sh`, see Older findings below.
 - A drift result run over an empty diff, or a controls result that found no controls, does not count: run it again on the change's own diff and screens.
 
-Paths in the diff are read from the current folder; pass `--repo <folder>` when the diff was made elsewhere. A change that edits ontology.json together with the code is not drift; the exists check then checks the new ontology.
+Keep the three flags: a `.gitattributes` in the change can otherwise empty the diff that judges it, and the check exits 2 on a source file shown as binary. Paths in the diff are read from the current folder; pass `--repo <folder>` when the diff was made elsewhere. A change that edits ontology.json together with the code is not drift; the exists check then checks the new ontology.
 
 ### Older findings
 
-When the repository has its own gate, `sh ci/ontology.sh`, that gate is the controls result. If it holds findings older than the change, the controls result passes when the change adds none: whoever runs the checks (the engineer for a change, the harden session for a phase) returns the gate's findings on the base and on the head, and the review compares them. This applies to the controls result only; exists and drift exit 0.
+When the repository has its own gate, `sh ci/ontology.sh`, that gate is the controls result. If it holds findings older than the change, the controls result passes when the change adds none: whoever runs the checks (the engineer, or the reviewer's caller) returns the gate's findings on the base and on the head, and the review compares them. This applies to the controls result only; exists and drift exit 0.
 
 ## What the checks prove and what they don't
 
@@ -62,7 +64,7 @@ They do not prove that, and rules 1, 6, 8, 9, 11, 12 and 13 have no check at all
 - a link's target or cardinality, a field's type or a route is true in code;
 - that every table and bucket prefix the code writes is in some type's `storage` or in `ignored`: these checks read only what the ontology declares, so a new table nobody declared passes them. The data side, below, closes that.
 
-Text in a comment is not read: a control id, a `controlId` prop, a carrier call or a family template that stands only in a `//`, `/* */`, JSX `{/* */}`, Python `#` or HTML `<!-- -->` comment is on no screen. A screen is read only in a language whose comments the check blanks (the list in `migration.md`, "Comments are not screens"); a screen in any other language is not read, so its controls are reported on no screen rather than passed. A control id that reaches a screen through a spread (`{...props}`) or is built by code that is not a template literal, a conditional of literals, a declared carrier call or a declared family is not read, so the screen match cannot see it. A declared family is proved only as far as /runtime-agentic-controls' `references/registry.md` says. The `ontology-review` agent and a person judge what the checks cannot; a pass is never a reason to skip them.
+Text in a comment is not read: a control id, a `controlId` prop, a carrier call or a family template that stands only in a `//`, `/* */`, JSX `{/* */}`, Python `#` or HTML `<!-- -->` comment is on no screen. A screen is read only in a language whose comments the check blanks (TypeScript, JavaScript, Rust, Swift, Kotlin, Java, Python, HTML, Vue and Svelte); a screen in any other language is not read, so its controls are reported on no screen rather than passed. A control id that reaches a screen through a spread (`{...props}`) or is built by code that is not a template literal, a conditional of literals, a declared carrier call or a declared family is not read, so the screen match cannot see it. A declared family is proved only as far as /runtime-agentic-controls' `references/registry.md` says. The `ontology-review` agent and a person judge what the checks cannot; a pass is never a reason to skip them.
 
 ## The data side
 
@@ -79,7 +81,7 @@ The test is the product's, because only the product can reach its database; it r
 
 ## Recovering a product that drifted
 
-A product whose ontology fell behind its code is brought back in this order, by `ontology-engineer`, with `ontology-review` on the result at the phase's harden:
+A product whose ontology fell behind its code is brought back in this order, by `ontology-engineer`, with `ontology-review` on the result:
 
 1. Bottom up first: add the data-side test and run it. Its failures (stores no type maps) and the unsettled drift candidates are the real list; a green exists check proves only the declared side.
 2. Map each store as a `storage` entry on the type whose data it holds, or list it in `ignored` with its reason, and add the parent links an erase walks.
@@ -88,10 +90,8 @@ A product whose ontology fell behind its code is brought back in this order, by 
 
 ## Install the checks
 
-Install them in the repository and run all three in its CI from the first commit, in the check that gates landing (such as `ci/check.sh`): exists, drift with `--settle`, and controls, so every change runs them before it lands. A check that cannot run (its scripts missing on the build machine, say) fails the build: a red that everyone learns to ignore hides every real finding behind it.
+Install them in the repository and run all three in its CI from the first commit, on every change (they run in seconds): exists, drift with `--settle`, and controls, each given `--base <landing branch>`, so every change runs them before it merges. A new rule warns on existing code and fails only on new code: newer rules (a control's copied `requires`, `reads` or `writes`, a tool or api control whose action has no `inputs` or is `agent: "never"`, an api route not in the code) print as `"warning": true` lines and fail only on a control the change adds or touches since `--base` (its entry or its action's record differs); with no `--base` they only warn. A check that cannot run (its scripts missing in CI, say) fails the build: a red that everyone learns to ignore hides every real finding behind it.
 
 One step: copy the `ground-ontology` and `runtime-agentic-controls` folders, side by side, into one folder of the repository, for example `tools/ontology/`. Nothing else is needed: the scripts import each other by relative path, so there is no import map, no `package.json` entry and no edit. Then run `node tools/ontology/ground-ontology/scripts/check.mjs <ontology folder>` and `node tools/ontology/runtime-agentic-controls/scripts/check-controls.mjs <repository folder>`.
 
 The checks need Node 22 or later and no packages. They are development tooling only: in a repository whose product is written in another language they live under a tools folder like this one and never ship in the product.
-
-An ontology.json or registry written to an older shape: `migration.md` says what changed and how to move it.

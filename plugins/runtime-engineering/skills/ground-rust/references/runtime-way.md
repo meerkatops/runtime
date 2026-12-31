@@ -4,23 +4,25 @@ One statement per line. Load one section.
 
 ## Crates
 
-- Build no large crate: one job per crate, each feature its own crate.
+- One job per crate, each feature its own crate.
 - The API crate only mounts routes.
-- Keep the graph wide: feature crates depend only on base crates (vocabulary, storage, interface), never on each other. The starter `ci/check.sh` (one mode, so the landing check too) runs `assets/ci/check-lib-imports.sh`, which refuses a `lib-*` crate depending on a product crate or an async runtime; `rust-review` enforces the rest of this section by reading, at harden, once per phase.
+- Keep the graph wide: feature crates depend only on base crates (vocabulary, storage, interface), never on each other. The starter CI runs `assets/ci/check-lib-imports.sh`, which refuses a `lib-*` crate depending on a product crate or an async runtime; `rust-review` enforces the rest of this section by reading.
 - Aim for a shallow graph, about 6 crates deep: binary, features, services, one vocabulary crate, leaf crates. Measure the longest chain with `cargo tree --workspace -e normal,build --prefix depth`. Where a deeper or different shape is the better architecture for the product, freeze it with its reason in `[workspace.metadata.crate-size.frozen]`; a frozen chain may only shrink.
 - Before cutting a crate, list each cross-feature edge and move the shared piece down into a base crate first.
 - Shared types live in a small crate with no dependency back.
 - Aim under about 15,000 library lines per crate, counted with `find src -name '*.rs' -exec cat {} + | wc -l` in the crate's folder (`tests/` is outside `src/`); measure before adding to one.
-- Freeze a crate past that, in the same `frozen` table with its reason: net zero, each added line removes one; the feature goes in a new crate.
+- Past that, size triggers a look, never a refusal: ask whether code written by copying the crate would be bad code, and record the verdict with its reason in `[workspace.metadata.crate-size.verdict]`, as `name = { is = "watch", why = "..." }`:
+  - `dangerous`: it mixes jobs, or its shape makes the wrong way the easy way to copy. Fix it now; until then it takes no added lines and a feature goes in its own crate.
+  - `watch`: several related subjects in one place. Move each out when a feature touches it.
+  - `fine`: one job, just long.
 - Name every workspace crate in `[workspace.metadata.crate-size]` as heavy, fast, base or feature, a new crate when it is added; a fast crate never depends on a heavy one.
-- Keep a file under about 300 lines, a function under about 40, a test module under about 600: targets, which review reports. Review refuses only a hard line: a crate past 15,000 library lines not frozen, a graph rule above broken, a crate missing from `[workspace.metadata.crate-size]`, or Clippy's own refusals (`too_many_lines` 60, `excessive_nesting` 4, `too_many_arguments` 7), which the starter `ci/check.sh`'s clippy step runs from `clippy.toml` on every check.
+- Keep a file under about 300 lines, a function under about 40, a test module under about 600: targets, which review reports. Past one, take the same look; with one job, keep it whole: a forced split is worse code. Review refuses only a hard line: lines added to a dangerous crate, a graph rule above broken, a crate missing from `[workspace.metadata.crate-size]`, or Clippy's own shape refusals (`excessive_nesting` 4, `too_many_arguments` 7), which the starter `ci/check.sh`'s clippy step runs from `clippy.toml` on every check.
 - Give a new crate one `tests/it/main.rs`, a test module per area; leave an existing multi-binary layout alone.
 
 ## Structure
 
-This is the home of the Rust rules /ground-code's code organization (§1.7, S12, S14, S20) names:
-
 - Read `std::env::var` only in the config module.
+- Never compare const or promoted data by address (`ptr::eq`, `as *const`); compare by index or value. `ptr::eq` compares references [by their address](https://doc.rust-lang.org/std/ptr/fn.eq.html), not their values.
 - One `enum Error` per crate; `TryFrom` and `serde` at the boundary.
 - Deny `unwrap_used` and `expect_used` in library crates; a fallible public function returns `Result`.
 - `crate::` paths; no glob imports (`wildcard_imports`).
@@ -49,14 +51,9 @@ This is the home of the Rust rules /ground-code's code organization (§1.7, S12,
 
 ## Build and deploy
 
-- Build the image from the repo's `Dockerfile`, copied from `assets/` when the repo starts, never from a `rust:*` base with a bare `cargo build`.
-- Pin `rust-toolchain.toml` to the deploy image's version; compile the image before landing.
-- Cache dependencies across builds and compile only changed crates.
-- Use LTO and `codegen-units = 1` in production builds only; dev images use the default profile.
-- Never set `CARGO_TARGET_DIR`.
-- Run `cargo clean -p <big crate>` after a merge.
-- Delete `target/` in landed worktrees; stop building under 15 GiB free.
-- Run tests only through the repo's `ci/check.sh`. When it cannot target one crate's tests, ask the owner before running them another way.
+- Build the image from the repo's `Dockerfile`, copied from `assets/` when the repo starts: a thin image that copies a built binary in.
+- Pin `rust-toolchain.toml` to the version the repo's checks run on.
+- Cache dependencies across builds and compile only changed crates; [builds](builds.md) holds the debug settings.
 
 ## Postgres and storage
 

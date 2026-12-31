@@ -15,7 +15,6 @@ export interface NoticeFormState {
 }
 
 export interface NoticeFormProps {
-  /** The Server Function the form submits to; the page passes it in. */
   readonly action: (previous: NoticeFormState, formData: FormData) => Promise<NoticeFormState>;
 }
 

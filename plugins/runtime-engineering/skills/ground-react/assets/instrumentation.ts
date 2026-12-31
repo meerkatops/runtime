@@ -11,7 +11,6 @@ export async function register(): Promise<void> {
   }
 }
 
-// Called for every error the server catches while rendering or handling a request.
 export const onRequestError: Instrumentation.onRequestError = (error, request) => {
   writeCrashRecord(toCrashRecord(toCrashReport(error, request.path), "server", new Date(), readAppVersion()));
 };

@@ -4,18 +4,22 @@ Runs a repo's check steps, the ones in this rulebook's tool gates, and writes th
 
 ## Install
 
-Copy `gate.mjs` into the repo as `ci/gate.mjs` and commit it. It needs Node 20 or later and the repo's own tools, already installed: `node_modules` for JavaScript, `.venv` (or PATH) for Python, and cargo, cargo-deny and rustfmt for Rust.
+Copy `gate.mjs`, `checks-file.mjs` and `audit-base.mjs` into the repo's `ci/` folder and commit them. It needs Node 20 or later and the repo's own tools, already installed: `node_modules` for JavaScript, `.venv` (or PATH) for Python, and cargo, cargo-deny and rustfmt for Rust.
+
+These checks run the repo's own tools and tests, so run them only on a repo you trust.
 
 ## Run
 
+`node ci/gate.mjs [--dir FOLDER]... [--checks FILE] [--base REF] [--trueup]`
+
 ```
-node ci/gate.mjs --checks /tmp/checks.jsonl
+node ci/gate.mjs --checks "$(mktemp -d)/checks.jsonl"
 ```
 
 It finds the languages from `Cargo.toml`, `package.json` and `pyproject.toml` in the repo root. When the code sits in subfolders, name each one, and the one copy checks them all:
 
 ```
-node ci/gate.mjs --dir <folder> --dir <folder> --checks /tmp/checks.jsonl
+node ci/gate.mjs --dir <folder> --dir <folder> --checks "$(mktemp -d)/checks.jsonl"
 ```
 
 It runs each language's steps:
@@ -30,7 +34,11 @@ Each step is one line in the checks file: the command, its exit code, the commit
 
 A tool that is not installed fails its step: install it. A test that skips itself counts as passing in its runner's result; the gate reports what the runner reports.
 
-Without `--checks`, it writes the file to a new temporary folder.
+Without `--checks`, it writes the file to `~/.runtime/checks/<repo>/`, or outside git to a new temporary folder.
+
+## Audit settings come from the base commit
+
+A change cannot switch off its own audit: npm audit reads the manifests and lockfiles from the tree and `.npmrc` from the base commit, and cargo-deny takes the base commit's `deny.toml`, or checks advisories alone on its defaults when that commit has none. The base is `--base <ref>`, or else `origin/HEAD` when the checkout has it. With neither, npm audit reads no `.npmrc` of the repo's and cargo-deny checks advisories alone on its defaults, saying on its output that no base was known; neither reads the change's settings. So CI names the base and fetches it.
 
 ## An existing repo: the backlog
 
@@ -51,15 +59,31 @@ npm and uv write a CycloneDX SBOM next to the checks file. A missing exporter sh
 Run it before the image build, and keep the checks file and the SBOM with the build:
 
 ```yaml
-- run: node ci/gate.mjs --checks "$RUNNER_TEMP/checks.jsonl"
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0 # the base branch, for --base
+- run: node ci/gate.mjs --base "origin/$BASE" --checks "$RUNNER_TEMP/checks.jsonl"
+  env:
+    BASE: ${{ github.base_ref || github.event.repository.default_branch }}
 - uses: actions/upload-artifact@v4
   with:
     name: gate
     path: ${{ runner.temp }}/*.json*
 ```
 
+## gitleaks config
+
+A repo copies this skill's `gitleaks/extend.toml`, gitleaks' default rules plus ours, to `ci/gitleaks.toml`, and runs:
+
+```
+gitleaks dir --redact --config ci/gitleaks.toml .
+gitleaks git --redact --config ci/gitleaks.toml --log-opts=<base>..HEAD .
+```
+
+`gitleaks/extend.test.mjs` proves each of our rules fires on a fake of its shape.
+
 ## Updating
 
-Updating the plugin never changes a repo's `ci/gate.mjs`: the repo keeps the copy it committed. To take a new version, copy the new `gate.mjs` over it and read `git diff` before committing.
+Updating the plugin never changes a repo's copies in `ci/`. To take a new version, copy the new `gate.mjs`, `checks-file.mjs` and `audit-base.mjs` over them together and read `git diff` before committing.
 
 Keep the copy unedited. What differs between repos lives outside it: the folders in the `--dir` flags of the repo's CI command, and the steps in `ci/gate-backlog.txt`. Then an update is a plain copy that loses nothing. If the script itself needs to change for a repo, change it at its source, so every repo gets the change.

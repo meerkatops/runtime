@@ -1,10 +1,5 @@
 #!/bin/sh
-# The scaffold's done check: the scaffold whole. The repo matches the standard or lists each difference in MAP.md,
-# the lib layer imports no product crate, the dependency audit passes, clippy and the build
-# are clean, every shared home's file is present. Then two plants, each in a detached worktree copy
-# under mktemp so a kill never leaves this tree edited: a println! in <product>-core must fail clippy naming
-# print_stdout, and <product>-core under lib-<capability> must fail check-lib-imports. Each step prints
-# "scaffold: <step> ok" or stops naming the step.
+# The plants run in a detached worktree copy under mktemp, so a kill never leaves this tree edited.
 # STANDARD_CHECK is the path of the ground-rust skill's scripts/standard-check.mjs.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -28,7 +23,6 @@ fail() {
   exit 1
 }
 
-# Runs a step quietly; on failure prints its output and stops naming it.
 step() {
   name=$1
   shift
@@ -59,10 +53,10 @@ echo "scaffold: home-files ok ($(printf '%s\n' "$homes" | wc -l | tr -d ' ') hom
 # The copy holds this tree as it stands, committed or not, so the plants judge the work being proved. It builds in
 # its own target folder: two checkouts never share one.
 git worktree add --detach --quiet "$copy" HEAD
-git ls-files --cached --others --exclude-standard | while IFS= read -r f; do
-  if [ -e "$f" ]; then printf '%s\n' "$f"; fi
-done >"$work/files"
-tar -cf - -T "$work/files" | tar -C "$copy" -xf -
+git ls-files -z --cached --others --exclude-standard |
+  xargs -0 sh -c 'for f do if [ -e "$f" ]; then printf "%s\0" "$f"; fi; done' sh >"$work/files"
+# --null: a file name starting with "-" must reach tar as a name, never as an option.
+tar --null -T "$work/files" -cf - | tar -C "$copy" -xf -
 export CARGO_TARGET_DIR="$work/target"
 
 printf '\n/// Planted by ci/proof/scaffold.sh.\npub fn planted() {\n    println!("x");\n}\n' >>"$copy/crates/$core/src/lib.rs"

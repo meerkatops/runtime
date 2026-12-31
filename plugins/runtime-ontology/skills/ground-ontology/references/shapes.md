@@ -10,6 +10,8 @@
 - `modules`: the code's modules, each `{ "id", "description" }` (description optional), each named once. `module` on an action is optional in the schema, but once the ontology declares `modules` every action names one of them (rule 3).
 - `ignored`: files and types the drift check stops offering as candidates, each `{ "name", "reason" }`; `name` is a path relative to `codeRoot`, a type name, or `path#export` for one export of a file (a component the drift check would read as an action).
 
+- Parts: a crate or module may keep its own records in an `ontology.part.json` anywhere under the ontology's folder, so changes to different crates edit different files. A part holds only record lists (`owners`, `objects`, `interfaces`, `links`, `modules`, `actions`, `patterns`, `implementations`, `ignored`); the checks read the root and every part as one ontology, homes stay relative to `codeRoot`, and an id in two files is a `parts` finding naming both.
+
 ## owner
 
 Who answers for a concept: a team or a role, never a person's name.
@@ -61,13 +63,13 @@ A named relationship between two object types: `from`, `to`, `cardinality` (`one
 
 ## action
 
-Something a person or agent does to an object type. `kind` is `change` (the default) or `view`. `object` is the object type it acts on; `reads` and `writes` name every field it touches as `ObjectType.field`. What each kind reads and writes is rule 3. An action that writes another type's fields names that type's system of record in `system`. `requires` says who may run it; `rules` are what holds before it runs (`precondition`, or it is refused) and after every run (`invariant`), each stated once. `home` is the line that defines it. `inputs` is a JSON Schema for its arguments (rule 3), the one home of them: an `api` or `tool` control's input schema is read from here, never written on the control. `module` names one of `modules`. `agent` says what an agent may do with it: `allowed` (the default), `propose` (an agent prepares it and a person applies it) or `never` (rule 15); a `person-only` rule in `rules` is its alias for `never`.
+Something a person or agent does to an object type. `kind` is `change` (the default) or `view`. `object` is the object type it acts on; `reads` and `writes` name every field it touches as `ObjectType.field`. What each kind reads and writes is rule 3. An action that writes another type's fields names that type's system of record in `system`. `requires` says who may run it; `rules` are what holds before it runs (`precondition`, or it is refused) and after every run (`invariant`), each stated once. `home` is the line that defines it. `inputs` is a JSON Schema for its arguments (rule 3), the one home of them: an `api` or `tool` control's input schema is read from here, never written on the control. `module` names one of `modules`. `agent` says what an agent may do with it: `allowed`, `propose` (an agent prepares it and a person applies it) or `never`, the default, so an action becomes an agent tool only when it says `allowed` or `propose` (rule 15); a `person-only` rule in `rules` is its alias for `never`.
 
 ```json
 { "id": "cancelBooking", "object": "Booking", "home": "src/booking.ts#cancelBooking", "requires": ["the customer who made the booking"],
   "rules": [{ "id": "onlyConfirmed", "says": "Only a confirmed booking can be canceled.", "kind": "precondition" }],
   "reads": ["Booking.id", "Booking.status"], "writes": ["Booking.status", "Booking.canceledAt"] }
-{ "id": "registerCustomer", "object": "Customer", "home": "app:customer.ts#registerCustomer",
+{ "id": "registerCustomer", "object": "Customer", "home": "app:customer.ts#registerCustomer", "agent": "allowed",
   "inputs": { "type": "object", "additionalProperties": false, "properties": { "name": { "type": "string" }, "email": { "type": "string" } }, "required": ["name", "email"] },
   "reads": [], "writes": ["Customer.id", "Customer.name", "Customer.email"] }
 { "id": "showBooking", "kind": "view", "object": "Booking", "home": "src/booking.ts#showBooking",
@@ -115,4 +117,4 @@ An optional file, `sitemap.json`, beside `ontology.json`: which screens the prod
 - `screens[].views`: the `view` actions the screen shows, each an action of the ontology; empty for a placeholder.
 - `edges[]`: `from` and `to` are screen ids (`to` is left out when the control acts without leaving the screen); `control` is the id of the control in the control registry that makes the move.
 
-/ground-sitemap's `sitemap.json` is one producer: its `screens[].route` and `edges[].from` and `control` are these fields, and its other fields are ignored here. A product may write the file by hand or generate it from its router.
+A product may write the file by hand or generate it from its router.

@@ -16,8 +16,7 @@ if [ "$2" = "--workspace" ]; then cat "$GRAPH/members"; exit 0; fi
 case " $* " in *" --depth 1 "*) cat "$GRAPH/$3" ;; *) cat "$GRAPH/$3.all" ;; esac
 `;
 
-/** Runs the asset in a repo whose graph is `deps` (crate to its direct dependencies), with `allowed` set; crates
- * named in `external` are dependencies, not workspace members. */
+/** `external` names dependencies that are not workspace members. */
 function run(t, deps, allowed = "", external = []) {
   const repo = mkdtempSync(join(tmpdir(), "check-lib-imports-"));
   t.after(() => rmSync(repo, { recursive: true, force: true }));

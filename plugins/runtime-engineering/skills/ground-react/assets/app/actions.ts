@@ -7,8 +7,8 @@ import { readCaller } from "../lib/data/caller";
 import { NOTICE_FILE, NOTICE_TAG, writeNotice } from "../lib/data/notice";
 
 /**
- * Changes the notice. A Server Function is a public endpoint, reachable by a direct POST, so the
- * caller and the arguments are checked here, through the data layer, whatever page drew the form.
+ * A Server Function is a public endpoint, reachable by a direct POST, so the caller and the arguments
+ * are checked here, through the data layer, whatever page drew the form.
  */
 export async function changeNotice(_previous: NoticeFormState, formData: FormData): Promise<NoticeFormState> {
   const result = await writeNotice(await readCaller(), formData.get("text"), NOTICE_FILE);

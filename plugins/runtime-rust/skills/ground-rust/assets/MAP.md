@@ -64,9 +64,10 @@ One home each; a second copy is a review finding, found by its bypass patterns. 
 
 ## Rules
 
-- Units of measure, in names and at a boundary: runtime-coding-rulebook A2.
-- One home per piece: runtime-coding-rulebook G2.
+- Units of measure are in names and at a boundary.
+- One home per piece.
 - The Rust standard: /ground-rust. Its `scripts/standard-check.mjs .` passes only when each difference below is named.
+- A crate may keep its own rows of these two sections in `crates/<crate>/MAP.md`, paths written from the repo root; the check reads them with this file.
 
 ## Unsafe crates
 

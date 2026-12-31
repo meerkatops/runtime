@@ -2,6 +2,7 @@
   "name": "app-name",
   "version": "0.1.0",
   "private": true,
+  "author": "Meerkat Holdings LLC",
   "engines": {
     "node": ">=24"
   },

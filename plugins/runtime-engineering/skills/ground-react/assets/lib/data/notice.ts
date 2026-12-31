@@ -38,15 +38,11 @@ function parseNotice(json: string, noticeFile: string): Notice {
   return { text: value.text };
 }
 
-/** Reads the notice from its file and checks its shape. */
 export async function readNoticeFile(noticeFile: string): Promise<Notice> {
   return parseNotice(await readFile(noticeFile, "utf8"), noticeFile);
 }
 
-/**
- * The notice every visitor may see. It is the same for every caller, so it is cached: for hours,
- * or until a write expires its tag.
- */
+/** The same for every caller, so it is safe to cache: for hours, or until a write expires its tag. */
 export async function readNotice(): Promise<Notice> {
   "use cache";
   cacheLife("hours");
@@ -54,7 +50,6 @@ export async function readNotice(): Promise<Notice> {
   return readNoticeFile(NOTICE_FILE);
 }
 
-/** Changes the notice: checks who is calling, then what was sent, and only then writes. */
 export async function writeNotice(
   caller: Caller | null,
   text: unknown,
