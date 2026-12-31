@@ -21,14 +21,13 @@ const REASON_CHARS = 600;
  * @typedef {object} Tools What a request needs beyond a tool's structured content.
  * @property {(name: string) => Promise<string[]>} required the arguments tools/list says `name` requires
  * @property {(name: string, args: Record<string, unknown>) => Promise<{ text: string, isError: boolean, structured?: any }>} run
- *   one tool call, answering in Rowhouse's own words, a refusal included; `structured` only on a held refusal
+ *   one tool call, answering in Rowhouse's own words, a refusal included; `structured` only on a held or stale_text refusal
  * @property {(name: string, args: Record<string, unknown>) => Promise<Written>} write
  *   `run`, keeping the structured content that tells one refusal from another
  * @property {(name: string, args: Record<string, unknown>) => Promise<Read>} read
  *   one read tool call; a refusal is thrown as `refusal` makes it
  */
 
-/** Sends requests over `child` and settles each by its id; a dead child or the limit fails every one. */
 function channel(child, limitMs) {
   const waiting = new Map();
   let stderr = "";
@@ -67,12 +66,10 @@ function channel(child, limitMs) {
   return { request, notify: (method) => write({ method }), close };
 }
 
-/** Rowhouse refusing a read: 422 with its reason, cut to a bounded length. */
 export function refusal(name, said) {
   return new ConsoleError("rowhouse_refused", `Rowhouse refused ${name}: ${[...said].slice(0, REASON_CHARS).join("")}`, 422);
 }
 
-/** A read's tools/call reply as its text parts and structured content. */
 function readOf(name, { error, result }) {
   if (error !== undefined) throw refusal(name, String(error.message ?? "Rowhouse refused the call"));
   if (result === undefined) throw new ConsoleError("rowhouse_bad_answer", `Rowhouse answered ${name} with no result.`, 502);
@@ -99,14 +96,15 @@ function toolsOf(link) {
     },
     run: async (name, args) => {
       const { text, isError, structured } = await write(name, args);
-      // Only a held refusal keeps its structured content: the page confirms over the holds it lists.
-      return { text, isError, ...(isError && structured?.code === "held" ? { structured } : {}) };
+      // Only these refusals keep their structured content: the page confirms over the holds one lists, and is shown
+      // the text the other says has changed.
+      const kept = isError && ["held", "stale_text"].includes(structured?.code);
+      return { text, isError, ...(kept ? { structured } : {}) };
     },
     read: async (name, args) => readOf(name, await link.request("tools/call", { name, arguments: args })),
   };
 }
 
-/** The structuredContent of a tools/call reply, or the refusal in Rowhouse's own words. */
 function contentOf(name, reply) {
   const result = reply.result;
   if (reply.error !== undefined || result?.isError === true) {
@@ -118,7 +116,6 @@ function contentOf(name, reply) {
 }
 
 /**
- * Starts `program`, initializes, runs `work` with a tool caller and stops it, all within `limitMs`.
  * @template T
  * @param {{ program: string, limitMs: number, env?: NodeJS.ProcessEnv }} options
  * @param {(call: Call, tools: Tools) => Promise<T>} work

@@ -1,5 +1,3 @@
-// The server's start: claim the folder, find core, register the resolve hook, check it is the one
-// installed core, then run.
 import { fileURLToPath } from "node:url";
 
 import { useCore } from "../scripts/use-core.mjs";

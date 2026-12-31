@@ -47,9 +47,6 @@ function segment(text, what, check) {
   return check(plain, what);
 }
 
-/**
- * The query's pairs; one outside `allowed`, or given twice, is refused. A key in `lists` may repeat and gives a list.
- */
 function pairs(params, allowed, unreadable, lists = []) {
   const given = {};
   for (const [key, value] of params) {
@@ -79,7 +76,6 @@ function specTarget({ phase, spec }) {
   return { ...(phase === undefined ? {} : { phase: word(phase, "phase") }), ...(spec === undefined ? {} : { spec: word(spec, "spec") }) };
 }
 
-/** A spec's text, as it stands or as a saved version has it, at a page from 1. */
 function specArgs(params) {
   const unreadable = "the spec's phase or page could not be read";
   const { page, version_name, ...which } = pairs(params, ["phase", "page", "spec", "version_name"], unreadable);
@@ -93,7 +89,6 @@ function specArgs(params) {
   return args;
 }
 
-/** The cards' filters as list_cards takes them; a blank search is not sent. */
 function cardFilters(params) {
   const { phase, state, owner, q, step, tags } = pairs(params, ["phase", "state", "owner", "q", "step"], "the filters could not be read", ["tags"]);
   const args = {};
@@ -116,7 +111,6 @@ function cardFilters(params) {
 
 const PLAN = "plans/([^/]+)";
 
-/** A read that answers as the tool answered it. */
 const asIs = (tool) => (read, args) => read(tool, args);
 
 /** `answer` reads the tool, joining every page of what it cuts into pages. */
@@ -152,7 +146,6 @@ export function sharedReadAt(pathname) {
 }
 
 /**
- * How a failed read answers: Rowhouse not answering in time is busy, with when to ask again.
  * @param {{ status: number, code: string | undefined, reason: string, tool: string | undefined }} failure
  * @returns {{ status: number, body: Record<string, unknown>, headers?: Record<string, string> }}
  */

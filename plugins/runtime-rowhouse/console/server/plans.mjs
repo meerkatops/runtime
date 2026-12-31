@@ -42,7 +42,6 @@ function cardView(row, order) {
 }
 
 /**
- * Plans with a held card first; otherwise in Rowhouse's order.
  * @param {Call} call
  * @returns {Promise<PlanSummary[]>}
  */
@@ -63,7 +62,6 @@ async function requirePlan(call, plan) {
 }
 
 /**
- * One card's why and every task.
  * @param {Call} call
  * @param {string} plan
  * @param {string} card
@@ -77,7 +75,6 @@ export async function cardDetail(call, plan, card) {
 }
 
 /**
- * One plan, its held cards first; otherwise in Rowhouse's order.
  * @param {Call} call
  * @param {string} plan
  * @returns {Promise<PlanDetail>}

@@ -15,3 +15,17 @@ export class ConsoleError extends Error {
     this.details = options?.details;
   }
 }
+
+/**
+ * A write's reply, unless it was refused as made over something changed since the page read it: that is a 409 the
+ * page tells apart, with what the spec's revision or the changed fields read now.
+ * @template {{ text: string, structured?: any }} Reply
+ * @param {Reply} reply
+ * @returns {Reply}
+ */
+export function unlessStale(reply) {
+  const { code, revision, expected_revision, current } = reply.structured ?? {};
+  if (code !== "stale_revision" && code !== "stale_text") return reply;
+  const details = code === "stale_text" ? { current } : { revision, expected_revision };
+  throw new ConsoleError(code, reply.text, 409, { details });
+}

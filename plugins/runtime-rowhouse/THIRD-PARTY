@@ -116,9 +116,6 @@ Crates:
   rand v0.10.3: MIT OR Apache-2.0
   rand_core v0.10.1: MIT OR Apache-2.0
   regex-automata v0.4.18: MIT OR Apache-2.0
-  runtime-clock v0.1.0: Apache-2.0
-  runtime-digest v0.4.7: Apache-2.0
-  runtime-store v0.1.0: Apache-2.0
   rusqlite v0.41.1: MIT
   rustix v1.1.6: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
   rustversion v1.0.23: MIT OR Apache-2.0

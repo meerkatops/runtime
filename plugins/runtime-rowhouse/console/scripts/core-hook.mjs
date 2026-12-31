@@ -8,7 +8,6 @@ const CORE = "@meerkatops/runtime-core";
 let root;
 let exportsMap = {};
 
-/** Receives { root } from register()'s data. */
 export async function initialize(data) {
   root = data.root;
   exportsMap = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).exports ?? {};

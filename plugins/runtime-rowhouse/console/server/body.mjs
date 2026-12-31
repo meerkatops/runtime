@@ -1,4 +1,3 @@
-// A request's body: a write's is one JSON object, bounded in size and time; an unwanted one is thrown away.
 import { finished } from "node:stream";
 
 import { ConsoleError } from "./errors.mjs";
@@ -52,12 +51,19 @@ export function discardBody(req, done) {
   req.resume();
 }
 
+/** A write is sent as JSON; a charset or other parameter may follow the type. */
+function requireJson(req) {
+  const [type] = (req.headers["content-type"] ?? "").split(";");
+  if (type.trim().toLowerCase() !== "application/json") throw new ConsoleError("unsupported_media_type", "A write's body is sent as application/json.", 415);
+}
+
 /**
  * @param {import("node:http").IncomingMessage} req
  * @param {number} [maxBytes]
  * @returns {Promise<Record<string, unknown>>} {} for an empty body
  */
 export async function readBody(req, maxBytes = MAX_BYTES) {
+  requireJson(req);
   const body = await text(req, maxBytes);
   let parsed;
   try {

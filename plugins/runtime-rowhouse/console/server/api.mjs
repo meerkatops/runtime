@@ -2,6 +2,7 @@
 // refusal is JSON with a reason. The shared page's reads under /api/rowhouse/ answer refusals in their own shape.
 import { actionAt, runAction } from "./actions.mjs";
 import { discardBody, readBody } from "./body.mjs";
+import { listArgs, listComments } from "./comments.mjs";
 import { ConsoleError } from "./errors.mjs";
 import { cardDetail, planDetail, planSummaries } from "./plans.mjs";
 import { withRowhouse } from "./rowhouse.mjs";
@@ -10,7 +11,6 @@ import { SHARED_PREFIX, sharedFailure, sharedReadAt } from "./shared.mjs";
 /** Under the shell's 10 s wait for a first byte. */
 const LIMIT_MS = 8_000;
 
-/** Answers as JSON. One answered before its body was all read also hangs up. */
 function send(res, status, body, headers = {}) {
   const text = JSON.stringify(body);
   const unread = !res.req.complete;
@@ -23,7 +23,6 @@ function send(res, status, body, headers = {}) {
   discardBody(res.req, () => res.end());
 }
 
-/** Refuses a caller that is not the shell, or a page that is not the shell's. */
 async function admit(req, { port, tokenHeader, tokenMatches, origins }) {
   if (req.headers.host !== `127.0.0.1:${String(port())}`) throw new ConsoleError("host_not_allowed", "Rowhouse answers only on its own loopback address.", 403);
   const token = req.headers[tokenHeader];
@@ -54,7 +53,6 @@ function urlOf(req) {
   }
 }
 
-/** One of the shared page's reads, and the tool it asks. */
 function sharedRoute(req, { pathname, searchParams }) {
   const { tool, answer, args } = sharedReadAt(pathname);
   allow(req, "GET");
@@ -64,9 +62,10 @@ function sharedRoute(req, { pathname, searchParams }) {
 }
 
 /** What the request asks for, as work for one Rowhouse process. A write's body is read first. */
-async function route(req, pathname) {
+async function route(req, { pathname, searchParams }) {
   const match = /^\/api\/plans(?:\/([^/]+))?$/.exec(pathname);
-  if (match !== null) {
+  // A POST to /api/plans itself is a write, create_plan.
+  if (match !== null && !(match[1] === undefined && req.method === "POST")) {
     allow(req, "GET");
     if (match[1] === undefined) return planSummaries;
     const plan = decoded(match[1]);
@@ -78,6 +77,11 @@ async function route(req, pathname) {
     const [plan, card] = [decoded(one[1]), decoded(one[2])];
     return (call) => cardDetail(call, plan, card);
   }
+  const comments = /^\/api\/plans\/([^/]+)\/comments$/.exec(pathname);
+  if (comments !== null && req.method === "GET") {
+    const args = { plan: decoded(comments[1]), ...listArgs(searchParams) };
+    return (_call, tools) => listComments(tools, args);
+  }
   const found = actionAt(pathname);
   if (found === undefined) throw new ConsoleError("not_found", `Rowhouse has nothing at ${pathname}.`, 404);
   allow(req, "POST");
@@ -86,7 +90,6 @@ async function route(req, pathname) {
   return (_call, tools) => runAction(tools, found.action, ids, body);
 }
 
-/** Answers a refusal or a failure, as the path's page reads it. */
 function sendFailure(res, err, pathname, tool) {
   const known = err instanceof ConsoleError;
   const status = known ? err.status : 500;
@@ -110,7 +113,7 @@ export function apiHandler(options) {
     try {
       await admit(req, options);
       url = urlOf(req);
-      const asked = url.pathname.startsWith(SHARED_PREFIX) ? sharedRoute(req, url) : { tool: undefined, work: await route(req, url.pathname) };
+      const asked = url.pathname.startsWith(SHARED_PREFIX) ? sharedRoute(req, url) : { tool: undefined, work: await route(req, url) };
       tool = asked.tool;
       send(res, 200, await withRowhouse({ program, limitMs }, asked.work));
     } catch (err) {

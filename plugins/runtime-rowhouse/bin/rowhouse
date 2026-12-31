@@ -9,6 +9,8 @@ case "$(uname -s)/$(uname -m)" in
 esac
 program=$here/$target/rowhouse
 [ -x "$program" ] || { echo "rowhouse: the program $program is missing or not runnable" >&2; exit 127; }
+# Asked anything, the program answers it: only a launch with no arguments serves, and makes or upgrades the store.
+[ $# -eq 0 ] || exec "$program" "$@"
 if [ -n "${ROWHOUSE_HOME:-}" ]; then
   home=$ROWHOUSE_HOME
 elif [ -n "${HOME:-}" ]; then
@@ -21,4 +23,7 @@ case "$home" in
   *) echo "rowhouse: ROWHOUSE_HOME must be an absolute path" >&2; exit 2 ;;
 esac
 (umask 077 && mkdir -p "$home/db") || { echo "rowhouse: cannot make $home/db" >&2; exit 2; }
-exec "$program" serve --db "$home/db" --agent rowhouse --session "rowhouse-local-$$"
+# The session of a call that names none, new at each start: a process number comes round again, and the start given it
+# would pass for the session that holds a card.
+id=$(uuidgen) || { echo "rowhouse: cannot make a session id: uuidgen failed" >&2; exit 2; }
+exec "$program" serve --db "$home/db" --agent rowhouse --session "rowhouse-local-$id"

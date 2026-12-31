@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.20
+
+Your plans open as they are. Once this version has opened them, an older version refuses the file, so update every place that uses it.
+
+- Move cards to another plan: `rehome_report` shows what would move and what would clash, `rehome_cards` moves them, and `undo_rehome` puts them back. A moved card keeps its tasks, proofs, tags, todo and order.
+- Archive one card with `archive_card`, and bring a card or a plan back with `restore_card` and `restore_plan`. Nothing archived can be built until it is back.
+- `spec_criteria` lists each of a spec's exit criteria with the phases and cards that cover it, and names every gap. A phase can point at a criterion with `Covers E1, E2.` in place of copying its words.
+- Comments on a plan's text, from your agent: `add_comment`, `reply_comment`, `list_comments`, and `withdraw_comment` to take one back.
+- Projects: `create_project`, `list_projects` and `update_project`. A project belongs to a workspace, can sit inside another project, and holds plans.
+- `work_without_card` takes a list of pushed branches and says which have no card, and `record_merges` marks the cards whose work is merged.
+- An edit can name the text it was `expected` to replace, and is refused when someone changed it in between.
+- `read_card` shows the tasks that were dropped, and when a card started, was completed and was merged.
+- Read and edit a plan and its specs on one page, with tabs, a search for a plan, filters, and a list of what is wrong. Dropped cards can be shown or hidden, for one phase or the whole plan.
+- `reorder_phases` puts a plan's phases in the order you want them read. It needs every phase named once, and every list, page and export follows it.
+- Plan from the page: add a plan, a phase or a card with its first tasks, and write a plan's or a phase's first spec. On a plan with named specs, a new phase asks which it serves. Add, reword, reorder, move or drop a card's tasks, and drop a phase.
+- A change on the page to work another session holds is refused, names who holds it and writes nothing.
+- A card with no tasks is no longer counted as finished. It keeps its phase open and the cards waiting on it blocked until you add tasks or drop it. Before, checking in a phase's last built card marked its empty cards completed too. Phases completed already stay as they are.
+- `drop_phase` is refused while another session holds one of the phase's cards.
+- `add_phase` and `add_spec` refuse an id that is `.` or `..` or holds a slash or backslash, which no link could open, and `load_plan` refuses such a phase id. One that already exists still opens.
+- The spec editor loads when you press Edit, so the page opens with less to fetch.
+- A card's check that says what you should see, such as "Type Lincoln and see one result", is no longer flagged as vague, and the flag now says what to write.
+- A call that is refused changes nothing. Before, a refused call with `take: true` could still move the card from the session that held it.
+- `plan_waves` answers in pages, so a plan with hundreds of open cards can be read whole. If the plan changes between two pages, it says so and asks you to start again.
+- A card with a very long list of files can be taken and opened. The answer cuts the list and says how many files it leaves out. Before, it was refused as too large.
+- A `session` that is not a session id is refused, where it used to count as the server's own. A call that takes a card without naming its session, agent or `spawned_by` is warned.
+- Asking the program for its version or help, or starting its server without a session or an agent, leaves your plans file as it was. A file a newer version wrote is refused in plain words.
+
 ## 0.4.18
 
 - Every plan now comes in two parts. "Make it work" is the fewest steps to something a person can really use from start to finish; "Make it stronger" is everything after that. The last "Make it work" step says "It works when", step titles are numbered and in plain words, and the grade fails a plan without the split.
