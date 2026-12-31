@@ -3,7 +3,7 @@
 // another install of the plugin can be told to stop.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -14,6 +14,8 @@ const POLL_MS = 50;
 /** How long a replaced server has to stop before it is killed, and how long a start waits for the folder. */
 const STOP_MS = 10_000;
 const WAIT_MS = 20_000;
+/** How every install's server script ends; a record naming anything else must not get a process signalled. */
+const SERVER = "/console/server/start.mjs";
 
 function read(file) {
   try {
@@ -32,10 +34,9 @@ function alive(pid) {
   }
 }
 
-/** Whether `held` still names a running server: its pid runs the script it wrote down. */
 function runs(held) {
   // After a restart this process may have been given the pid a dead server left behind.
-  if (!Number.isInteger(held?.pid) || held.pid === process.pid || typeof held.script !== "string" || !alive(held.pid)) return false;
+  if (!Number.isInteger(held?.pid) || held.pid === process.pid || typeof held.script !== "string" || !isAbsolute(held.script) || !held.script.endsWith(SERVER) || !alive(held.pid)) return false;
   try {
     return execFileSync("ps", ["-ww", "-p", String(held.pid), "-o", "command="], { encoding: "utf8", timeout: PS_MS }).includes(held.script);
   } catch (cause) {
@@ -52,7 +53,6 @@ function signal(pid, name) {
   }
 }
 
-/** Takes the lock if no process holds it. */
 function take(lock) {
   try {
     lock.exec("BEGIN EXCLUSIVE");

@@ -1,4 +1,3 @@
-// The piece: the api on a free loopback port, the shell made sure of, and the page registered with it.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";

@@ -1,4 +1,4 @@
-// Finds the core root and registers the resolve hook; import core's faces only after this resolves.
+// Import core's faces only after useCore() resolves.
 import { register } from "node:module";
 
 import { coreRoot } from "./core-root.mjs";

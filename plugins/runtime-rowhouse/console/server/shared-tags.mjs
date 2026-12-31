@@ -23,7 +23,6 @@ export async function allTags(read, args) {
   return { text: answer.text, structured: { ...answer.structured, facets } };
 }
 
-/** Whether `tags` hold `filter`: that tag, or for `facet:*` any value of the facet. */
 const holds = (filter, tags) => (filter.endsWith(":*") ? tags.some((tag) => tag.startsWith(filter.slice(0, -1))) : tags.includes(filter));
 
 /** Rowhouse cuts a large row to fit: it names a next offset for its tasks, lists fewer matches than it counts, or a text says it was cut. */
@@ -33,7 +32,6 @@ const isCut = (row) => Array.isArray(row.tagged_tasks)
 /** A matched task as list_cards gives it: an empty quote or source is left out. */
 const matchedEntry = ({ id, title, state, tags, quote, source }) => ({ id, title, state, tags: tags ?? [], ...(quote ? { quote } : {}), ...(source ? { source } : {}) });
 
-/** The card's own texts in place of a row's cut ones. */
 const uncutTexts = (row, card) => Object.fromEntries(["title", "outcome", "check", "surface"].filter((key) => row[key]?.endsWith?.(" (cut)")).map((key) => [key, card[key]]));
 
 /**
@@ -62,7 +60,7 @@ async function wholeRow(read, plan, filters, row) {
 }
 
 /**
- * list_cards read whole. Under `tags`, every card lists every task they match. The head facts `tagged` and `deploy`
+ * Under `tags`, every card lists every task they match. The head facts `tagged` and `deploy`
  * are counted over the whole list, so they are the first page's.
  * @param {ReadTool} read
  * @param {Record<string, unknown>} args

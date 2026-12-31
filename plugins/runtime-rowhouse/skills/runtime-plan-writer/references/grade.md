@@ -5,7 +5,7 @@ Read the plan as it is saved (`read_spec`, `list_phases`, `read_card` on each op
 **The plan tells one story**
 
 1. The spec has an observable outcome and numbered exit criteria, `E1.`, `E2.`.
-2. Each criterion is in exactly one phase's check, word for word, and at least one card covers it.
+2. Each criterion is in exactly one phase's check, copied word for word or named in a `Covers` line, and at least one card covers it. `spec_criteria` lists the gaps.
 3. Each open phase's title and outcome are words a 4th grader understands, with no card id, criterion number, file name or code: who, what they do, what they see.
 4. The plan is in [two parts](two-parts.md): every open phase's title starts `Make it work:` or `Make it stronger:`, numbered in build order, every Make it work phase first, and the last of those has an outcome starting "It works when". A finished phase is exempt.
 5. No card in a Make it work phase only hardens, scales, bills, supports or polishes, and none waits on a Make it stronger card.

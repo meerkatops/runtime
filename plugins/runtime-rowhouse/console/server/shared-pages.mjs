@@ -15,12 +15,11 @@ const HISTORY = { arg: "history_offset", next: "todo_history_next_offset" };
 /** How Rowhouse ends a text it cut to fit an answer. */
 const CUT = " (cut)";
 
-/** Whether any of `row`'s texts was cut. */
 export const hasCutText = (row) => Object.values(row).some((value) => typeof value === "string" && value.endsWith(CUT));
 
 /**
- * `first` with its list `key` joined across every page; an answer with no such list is given as it came. A later
- * page without its rows refuses the whole read rather than leaving it short.
+ * An answer with no `key` list is given as it came. A later page without its rows refuses the whole read rather
+ * than leaving it short.
  * @param {ReadTool} read
  * @param {{ name: string, args: Record<string, unknown>, key: string, cursor: typeof ROWS }} list
  * @param {Read} first
@@ -44,7 +43,6 @@ async function joined(read, { name, args, key, cursor }, first) {
 }
 
 /**
- * The list `name` answers under `key`, read whole.
  * @param {ReadTool} read
  * @param {string} name
  * @param {Record<string, unknown>} args
@@ -71,7 +69,6 @@ const uncut = (read) => async (name, args) => {
 };
 
 /**
- * One card with all its tasks, each whole.
  * @param {ReadTool} read
  * @param {Record<string, unknown>} args
  * @returns {Promise<Read>}
@@ -100,7 +97,6 @@ async function withTodo(read, args, card) {
 }
 
 /**
- * One card with all its tasks, its whole todo history and its whole todo.
  * @param {ReadTool} read
  * @param {Record<string, unknown>} args
  * @returns {Promise<Read>}

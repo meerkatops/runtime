@@ -85,8 +85,13 @@ earlier version, or to bring it back. The text it replaces stays in the history.
 ## See that the plan adds up to the spec
 
 A spec ends with numbered exit criteria: `E1.`, `E2.`. Each phase's exit check repeats the ones it delivers, word for word,
-and each belongs to one phase, so the phases read together are the spec. A card's reason opens with `Covers E1, E2.` With several
-specs, each number carries its spec's name. To number a spec you already have, ask your agent to add its exit criteria and update the phases and cards to match.
+or points at them with a line `Covers E1, E2.`, and each belongs to one phase, so the phases read together are the spec. A
+card's reason opens with `Covers E1, E2.` With several specs, each number carries its spec's name. To number a spec you
+already have, ask your agent to add its exit criteria and update the phases and cards to match.
+
+Ask "what covers what?" to see, for each criterion, its phases and cards, and every gap: a criterion in no phase or in two,
+a copy worded differently, a number the spec lacks, a phase or card that covers nothing. From a card you can read the
+criteria it covers. It reads only the words already written, and changes nothing.
 
 ## Track deployments
 
