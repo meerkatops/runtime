@@ -25,3 +25,8 @@ only your own account can open. Nothing outside the Mac can reach the page.
 
 When another program already holds the port, chat runs with no page, and what answers at that address is not your chat:
 it may be another account's. Do not trust a page there that asks you for anything: ours never does.
+
+## Who sent a message
+
+A sender's name is not proof of identity: any program running as your account can use the chat, and can
+register a service and send as it. `acts_for` is what a session says about itself, not proof of who it works for.

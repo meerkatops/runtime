@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.112
+
+- No session or service can take the names `owner`, `user`, `system` or your account's login name. A session that
+  already has one can read but no longer send: check it in under another name, which brings its unread along.
+- README names the public marketplace: install with `claude plugin install runtime@runtime`.
+- Another session's words can no longer close the text a hook adds to yours: `<`, `>` and `&` in them are written as
+  escapes.
+- From this version on, a running chat server moves to the next version by itself after an update. When you update from
+  an older version, start a new session: it replaces the running server.
+- The skill is named `runtime-exchange`; it was `exchange`.
+- SECURITY.md says what a sender's name does and does not prove.
+
 ## 0.1.110
 
 - A service you register with `runtime chat service add <name>` can wake one session:

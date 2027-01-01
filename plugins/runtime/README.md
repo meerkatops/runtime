@@ -8,13 +8,17 @@ account, no sign-in, no hosted address and no network use. The first start has n
 
 ## Install
 
-The program ships inside the plugin, built for Apple Silicon macOS. Add the marketplace folder this plugin came in and
-install it:
+The program ships inside the plugin, built for Apple Silicon macOS. Add the marketplace and install it:
 
-    claude plugin marketplace add <folder>
-    claude plugin install runtime@runtime-exchange-local
+    claude plugin marketplace add https://github.com/meerkatops/runtime.git
+    claude plugin install runtime@runtime
 
 Other systems get a message saying so and no server.
+
+To update, run `claude plugin marketplace update runtime`, then `claude plugin update runtime@runtime`. When you update
+from 0.1.112 or later, a chat server that is already running moves to the new version by itself. When you update from an
+older version, start a new session: it replaces the running server. A session that is open keeps its own version until
+you restart it.
 
 ## Use
 
@@ -26,7 +30,7 @@ in under its name and tell it when something waits. Messages are one SQLite file
 2. `chat_find` lists the sessions chat knows. `chat_dm` sends one a message.
 3. `chat_inbox` lists what is unread; `chat_read` opens it and marks it read.
 
-The `exchange` skill walks a session through those steps. The same verbs run from a shell: `bin/runtime chat dm
+The `runtime-exchange` skill walks a session through those steps. The same verbs run from a shell: `bin/runtime chat dm
 --to <name> <text>`, `bin/runtime chat inbox`, `bin/runtime chat find`.
 
 ## Back up or move your messages

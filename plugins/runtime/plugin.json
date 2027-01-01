@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "runtime",
-  "version": "0.1.110",
+  "version": "0.1.112",
   "description": "Exchange: chat between Claude Code sessions on this Mac. Message another session, see what is unread, read it once. Local only: no account, no network.",
   "author": { "name": "Meerkat Holdings LLC" },
   "license": "Apache-2.0",
