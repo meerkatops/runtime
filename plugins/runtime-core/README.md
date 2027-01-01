@@ -20,7 +20,8 @@ The first line adds the public marketplace named `runtime` from the GitHub repos
 
 - Start a new Claude Code session. The plugin starts the console in the background, and you open it at
   `http://runtime.localhost:7747` in a browser. If the name does not resolve, `http://127.0.0.1:7747` opens the same page.
-- Or, in a session, type `/runtime-core:console`. It starts the console, or finds the one already running, and prints its address.
+- Or, in a session, ask Claude to open the Runtime console, or type `/runtime-core:runtime-console`. It starts the console, or finds
+  the one already running, and prints its address.
 - `RUNTIME_SHELL_PORT` moves it to another port; set it the same for every piece.
 - The menu comes only from the installed pieces' own manifests. A piece's one-color SVG icon (`currentColor` or black)
   takes the menu's text color; an icon with other colors is drawn as its file has them. Uninstalling a plugin takes its

@@ -55,7 +55,7 @@ The local Runtime console: one page on your laptop, at `http://runtime.localhost
 /plugin install runtime-core@runtime
 ```
 
-Then start a new session and open the address, or run `/runtime-core:console`.
+Then start a new session and open the address, or run `/runtime-core:runtime-console`.
 
 ## Build
 
