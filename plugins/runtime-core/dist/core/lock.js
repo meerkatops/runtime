@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { closeSync, fstatSync, linkSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { refuse } from "./refusal.js";
@@ -15,15 +15,41 @@ function alive(pid) {
         return err.code === "EPERM";
     }
 }
-function readHolder(path) {
+function readSeen(path) {
+    let fd;
     try {
-        return readFileSync(path, "utf8");
+        fd = openSync(path, "r");
+        const { ino, mtimeNs } = fstatSync(fd, { bigint: true });
+        const text = readFileSync(fd, "utf8");
+        const mark = text.endsWith("\n") ? text : `${text}|${String(ino)}|${String(mtimeNs)}`;
+        return { text, mark, ageMs: Date.now() - Number(mtimeNs / 1000000n) };
     }
     catch {
         return undefined;
     }
+    finally {
+        if (fd !== undefined)
+            closeSync(fd);
+    }
 }
-function tryCreate(path, stamp) {
+function discard(path) {
+    try {
+        unlinkSync(path);
+    }
+    catch { }
+}
+function discardOwn(path, stamp) {
+    try {
+        if (readFileSync(path, "utf8") !== stamp)
+            return;
+    }
+    catch (err) {
+        if (err.code === "ENOENT")
+            return;
+    }
+    discard(path);
+}
+function createInPlace(path, stamp) {
     let fd;
     try {
         fd = openSync(path, "wx", 0o600);
@@ -41,82 +67,116 @@ function tryCreate(path, stamp) {
     }
     return true;
 }
-const UNSTAMPED_STALE_MS = 5_000;
-function ageMs(path) {
+function writeDraft(lockPath, stamp) {
+    const file = `${lockPath}.tmp.${randomBytes(6).toString("hex")}`;
     try {
-        return Date.now() - statSync(path).mtimeMs;
+        createInPlace(file, stamp);
     }
-    catch {
-        return 0;
+    catch (err) {
+        discard(file);
+        throw err;
     }
+    return { file, stamp };
 }
-function deadHolder(path, seen) {
-    if (!seen.endsWith("\n"))
-        return ageMs(path) > UNSTAMPED_STALE_MS;
-    const pid = Number(seen.split(" ")[0]);
-    return Number.isInteger(pid) && pid > 0 && !alive(pid);
-}
-function reclaim(path, seen, announce) {
-    const guard = `${path}.reclaim`;
-    if (!tryCreate(guard, `${String(process.pid)} reclaim ${randomBytes(8).toString("hex")}\n`)) {
-        const other = readHolder(guard);
-        if (other === undefined || !deadHolder(guard, other) || readHolder(guard) !== other)
-            return false;
-        try {
-            unlinkSync(guard);
-        }
-        catch {
-            return false;
-        }
+const NO_HARD_LINKS = new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS"]);
+function tryCreate(path, draft) {
+    try {
+        linkSync(draft.file, path);
         return true;
     }
-    try {
-        if (readHolder(path) !== seen)
+    catch (err) {
+        const code = err.code ?? "";
+        if (code === "EEXIST")
             return false;
-        unlinkSync(path);
-        announce?.(`reclaimed ${path} from pid ${seen.split(" ")[0] || "unknown"}, which is no longer running`);
+        if (NO_HARD_LINKS.has(code))
+            return createInPlace(path, draft.stamp);
+        throw err;
+    }
+}
+const UNSTAMPED_STALE_MS = 5_000;
+function deadHolder(seen) {
+    if (!seen.text.endsWith("\n"))
+        return seen.ageMs > UNSTAMPED_STALE_MS;
+    const pid = Number(seen.text.split(" ")[0]);
+    return Number.isInteger(pid) && pid > 0 && !alive(pid);
+}
+function guardOfGuard(lockPath, guard, seen) {
+    const dead = `${guard.slice(lockPath.length)}\n${seen.mark}`;
+    return `${lockPath}.reclaim.${createHash("sha256").update(dead).digest("hex").slice(0, 12)}`;
+}
+function reclaim(lockPath, dead, removed) {
+    const { file, seen, guard } = dead;
+    const stamp = `${String(process.pid)} reclaim ${randomBytes(8).toString("hex")}\n`;
+    const draft = writeDraft(lockPath, stamp);
+    let guarded;
+    try {
+        guarded = tryCreate(guard, draft);
+    }
+    finally {
+        discard(draft.file);
+    }
+    if (!guarded) {
+        const other = readSeen(guard);
+        if (other === undefined || !deadHolder(other))
+            return false;
+        return reclaim(lockPath, { file: guard, seen: other, guard: guardOfGuard(lockPath, guard, other) });
+    }
+    try {
+        if (readSeen(file)?.mark !== seen.mark)
+            return false;
+        try {
+            unlinkSync(file);
+        }
+        catch (err) {
+            if (err.code === "ENOENT")
+                return false;
+            throw err;
+        }
+        removed?.();
         return true;
     }
     finally {
-        try {
-            unlinkSync(guard);
-        }
-        catch { }
+        discardOwn(guard, stamp);
     }
 }
-async function takeAcrossProcesses(path, options) {
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    const stamp = `${String(process.pid)} ${randomBytes(8).toString("hex")}\n`;
+async function waitForFile(path, draft, options) {
     const deadline = Date.now() + (options.waitMs ?? DEFAULT_WAIT_MS);
     let last = false;
     for (;;) {
-        if (tryCreate(path, stamp)) {
+        if (tryCreate(path, draft)) {
             return {
                 path,
-                release: () => {
-                    if (readHolder(path) === stamp)
-                        try {
-                            unlinkSync(path);
-                        }
-                        catch { }
-                },
+                release: () => { discardOwn(path, draft.stamp); },
             };
         }
-        const seen = readHolder(path);
-        const dead = seen !== undefined && deadHolder(path, seen);
-        const pid = Number(seen?.split(" ")[0]);
+        const seen = readSeen(path);
+        const dead = seen !== undefined && deadHolder(seen);
+        const pid = Number(seen?.text.split(" ")[0]);
         const who = `${path} is held by pid ${Number.isInteger(pid) ? String(pid) : "unknown"}`;
         const held = () => (dead
             ? refuse("lock_held", `${who}, which is gone, and ${path}.reclaim is still in the way.`, `If nothing of Runtime is running, delete ${path}.reclaim.`, 409)
             : refuse("lock_held", `${who}, which is still running.`, "Wait for it to finish, or stop that process; the lock is freed when it exits.", 409));
-        if (last)
+        if (last && !dead)
             throw held();
         last = Date.now() >= deadline;
-        if (dead && reclaim(path, seen, options.announce))
+        const announce = () => {
+            options.announce?.(`reclaimed ${path} from pid ${seen?.text.split(" ")[0] || "unknown"}, which is no longer running`);
+        };
+        if (dead && reclaim(path, { file: path, seen, guard: `${path}.reclaim` }, announce))
             continue;
         if (last)
             throw held();
         await sleep(10 + Math.floor(Math.random() * 15));
+    }
+}
+async function takeAcrossProcesses(path, options) {
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    const draft = writeDraft(path, `${String(process.pid)} ${randomBytes(8).toString("hex")}\n`);
+    try {
+        return await waitForFile(path, draft, options);
+    }
+    finally {
+        discard(draft.file);
     }
 }
 function waitTurn(turn, ms, path) {
